@@ -435,10 +435,10 @@ class Battle extends Phaser.Scene {
   critText(x, y, dmg, level) {
     const style = [null,
       { color: '#ff4040', size: 26, label: L('치명타 ', 'CRIT ') },
-      { color: '#c46bff', size: 34, label: L('슈퍼 ', 'SUPER ') },
-      { color: '#ffd700', size: 44, label: L('울트라 ', 'ULTRA ') }][level];
+      { color: '#ff8a1e', size: 34, label: L('슈퍼 ', 'SUPER ') },
+      { color: '#22308f', size: 44, label: L('울트라 ', 'ULTRA '), stroke: '#ffffff' }][level];
     x = Phaser.Math.Clamp(x, 60 + level * 50, W - 60 - level * 50);
-    const t = this.add.text(x, y - level * 8, style.label + fmtNum(dmg), { fontFamily: 'sans-serif', fontSize: style.size + 'px', fontStyle: '900', color: style.color, stroke: '#000', strokeThickness: 5 }).setOrigin(0.5).setDepth(3000 + level).setScale(0.5);
+    const t = this.add.text(x, y - level * 8, style.label + fmtNum(dmg), { fontFamily: 'sans-serif', fontSize: style.size + 'px', fontStyle: '900', color: style.color, stroke: style.stroke || '#000', strokeThickness: 5 }).setOrigin(0.5).setDepth(3000 + level).setScale(0.5);
     this.tweens.add({ targets: t, scale: 1, duration: 120, ease: 'Back.Out' });
     this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, delay: 350 + level * 150, duration: 700, onComplete: () => t.destroy() });
     if (level === 3) this.cameras.main.shake(250, 0.012);
