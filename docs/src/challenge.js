@@ -19,6 +19,7 @@ class Challenge extends Phaser.Scene {
     this.add.image(0, 0, ArtCache.tex(this, 'bg_' + loc, () => Art.background(loc))).setOrigin(0, 0).setDepth(-20);
 
     // My party: same places as the main battle.
+    this.charK = 0.36;   // same small size as the main battle
     this.party = [];
     const h = this.makeSurvivor(ASSETS.heroSkin, jobDef().weapon, HERO_X, GROUND, 1.6);
     h.isHero = true; this.party.push(h);
@@ -52,8 +53,8 @@ class Challenge extends Phaser.Scene {
     } else {
       const f = c.floor || 1;
       const rig = c.mode === 'wb' ? ASSETS.spine.bosses[0] : ASSETS.spine.bosses[(f - 1) % ASSETS.spine.bosses.length];
-      const z = new Rig(this, W + 160, GROUND + 15, 'z:' + rig);
-      z.setScale(c.mode === 'wb' ? 1.1 : 0.82); z.setDepth(GROUND + 15);
+      const z = new Rig(this, W + 100, GROUND + 8, 'z:' + rig);
+      z.setScale(c.mode === 'wb' ? 0.55 : 0.41); z.setDepth(GROUND + 8);
       z.anims_ = this.animSet(z); z.play(z.anims_.walk, true); z.atkTimer = 1; z.isBoss = true;
       this.boss = z; this.enemies.push(z);
       if (c.mode === 'wb') {
@@ -115,7 +116,7 @@ class Challenge extends Phaser.Scene {
     // Bosses walk in first.
     let ready = true;
     if (this.boss) {
-      const stop = Math.max(...this.party.map(p => p.x)) + (c.mode === 'wb' ? 200 : 140);
+      const stop = Math.max(...this.party.map(p => p.x)) + (c.mode === 'wb' ? 150 : 105);
       if (this.boss.x > stop) { this.boss.x -= 260 * dt; ready = false; }
       else if (!this.boss.reached) { this.boss.reached = true; this.boss.play(this.boss.anims_.stand, true); }
     }
@@ -165,7 +166,7 @@ class Challenge extends Phaser.Scene {
     const alive = this.enemies.filter(e => e.active);
     if (!alive.length) return;
     const e = alive[Math.floor(Math.random() * alive.length)];
-    const x = e.x + Phaser.Math.Between(-30, 30), y = e.y - (e.isBoss ? 200 : 90) - Phaser.Math.Between(0, 40);
+    const x = e.x + Phaser.Math.Between(-30, 30), y = e.y - (e.isBoss ? 110 : 50) - Phaser.Math.Between(0, 40);
     if (level === 0) this.floatText(x, y, fmtNum(dmg), fromHero ? '#ffffff' : '#9be7ff');
     else this.critText(x, y, dmg, level);
     e.flashT = 0.05 + level * 0.02;
@@ -182,7 +183,7 @@ class Challenge extends Phaser.Scene {
 
   dealToMe(dmg) {
     this.hp -= dmg;
-    this.floatText(HERO_X, GROUND - 170, '-' + fmtNum(dmg), '#ff6666');
+    this.floatText(HERO_X, GROUND - 90, '-' + fmtNum(dmg), '#ff6666');
     this.hero.flashT = 0.06; Sound.play('hurt');
   }
 
