@@ -5,12 +5,14 @@ const BAR_COL = { hero: 0x2bd94f, nurse: 0xffb3d1, cook: 0x8fd3ff, police: 0x3d8
 // Party line-up, front to back, evenly spaced and slightly overlapping. The hero always stands at HERO_X.
 // Size: the tank cook is the biggest, then the axe man; healer and sniper are small.
 const PARTY_ORDER = ['cook', 'strong', 'hero', 'police', 'red', 'hunter', 'nurse'], PARTY_STEP = 36;
+const PARTY_NUDGE = { red: 14, hero: 14, strong: 14, cook: 14 };
 const PARTY_ROWS = [-36, 54, 4, -50, 46, -18, 30];   // up / middle / down zig-zag, from the front
 const PARTY_SIZE = { cook: 1.95, strong: 1.75, hero: 1.6, police: 1.45, red: 1.45, hunter: 1.2, nurse: 1.2 };
 function partySpot(id) {
   const ids = PARTY_ORDER.filter(k => k === 'hero' || S.comp[k]), n = ids.indexOf(id), i = n - ids.indexOf('hero');
   const y = GROUND + PARTY_ROWS[n];
-  return { x: HERO_X - i * PARTY_STEP, y, scale: PARTY_SIZE[id], depth: y };   // lower on screen = drawn in front
+  const nudge = PARTY_NUDGE[id] || 0;   // a little down-left for a few members
+  return { x: HERO_X - i * PARTY_STEP - nudge, y: y + nudge, scale: PARTY_SIZE[id], depth: y + nudge };   // lower on screen = drawn in front
 }
 const STOP = { normal: 42, elite: 46, boss: 66 };
 const W = 720, H = 620, GROUND = 470, HERO_X = 172;
