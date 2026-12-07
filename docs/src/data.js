@@ -8,10 +8,11 @@ window.BAL = {
   killsPerStage: 6,
   bossTime: 30,
   // Toughness: zombies are made sturdy enough to reach the party (so HP, melee and the healer matter).
-  // Chapter 1 eases in over its stages, chapter 2 is in between, from chapter 3 on the full value.
-  zTough: (ch, st) => ch >= 3 ? 300 : ch === 2 ? 72 : Math.pow(17, (st - 1) / 9),
+  // It eases in smoothly over chapters 1-4 (40 stages, no jumps), full value from chapter 5 on.
+  zTough: (ch, st) => ch >= 5 ? 300 : Math.pow(300, Math.pow(((ch - 1) * 10 + st - 1) / 39, 1.15)),
   zombieHp: (ch, st) => 20 * BAL.M * Math.pow(1.55, BAL.KZ * (ch - 1)) * Math.pow(1.08, BAL.KZ * (st - 1)) * BAL.zTough(ch, st),
-  zombieAtk: (ch, st) => 4 * BAL.M * Math.pow(1.42, BAL.KZ * (ch - 1)) * Math.pow(1.05, BAL.KZ * (st - 1)) * Math.max(1, BAL.zTough(ch, st) / 2),
+  // Early chapters also hit softer (40% of the formula in chapter 1, full from chapter 5): the hero is alone there.
+  zombieAtk: (ch, st) => 4 * BAL.M * Math.pow(1.42, BAL.KZ * (ch - 1)) * Math.pow(1.05, BAL.KZ * (st - 1)) * Math.max(1, BAL.zTough(ch, st) / 2) * Math.min(1, 0.4 + 0.15 * (ch - 1)),
   zombieGold: (ch, st) => Math.ceil(3 * BAL.M * Math.pow(1.5, BAL.K * (ch - 1)) * Math.pow(1.06, BAL.K * (st - 1))),
   bossMul: { hp: 12, atk: 2.5, gold: 10 },
   eliteMul: { hp: 3, atk: 1.5, gold: 3 },
@@ -86,6 +87,7 @@ window.BAL = {
   // chapter. Then zombies grow along: a zombie takes ~4 s of the hero's own damage (crits included), only a bit
   // less the stronger the hero is (10x stronger -> 1.1x faster, 10^20x -> 3x), and the hero survives ~40 hits.
   catchUp: (h, ch, st) => {
+    if (ch < 5) return { hp: 1, atk: 1 };   // not while the hero is (mostly) alone and the game eases in
     const f = r => r <= 1 ? 1 : r / (1 + 0.1 * Math.log10(r));
     return { hp: f((h.dps || h.atk * h.aspd * avgCrit(h)) * 4 / BAL.zombieHp(ch, st)),
              atk: f(h.hp / (BAL.zombieAtk(ch, st) * 40)) };
