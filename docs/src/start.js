@@ -1,4 +1,5 @@
 // Start screen: crayon title, a city scene with the hero and a zombie, and the login buttons.
+const L_ = (ko, en) => L(ko, en);   // L is shadowed by the layer list inside scene()
 window.Start = {
   // Draw one rig (all parts in their standing pose) onto ctx, feet at (x, y).
   figure(ctx, id, x, y, scale, flip, weaponId) {
@@ -9,7 +10,7 @@ window.Start = {
       const pn = n.startsWith('leg') ? 'leg' : n, p = R.v[0].parts[pn], [px, py, r] = L[n];
       ctx.save(); ctx.translate(px * m, py * m); ctx.rotate(r); ctx.drawImage(p.c, -p.ax, -p.ay); ctx.restore();
       if (n === 'armF' && weaponId) {
-        const w = Art.weapon(Art.weaponKind(weaponId), 501);
+        const w = ArtCache.weapon(Art.weaponKind(weaponId))[0];
         ctx.save(); ctx.translate(px * m + 34 * Math.cos(r), py * m + 34 * Math.sin(r)); ctx.rotate(r); ctx.drawImage(w.c, -w.ax, -w.ay); ctx.restore();
       }
     }
@@ -18,22 +19,19 @@ window.Start = {
 
   scene() {
     const c = Crayon.canvas(720, 1350), ctx = c.getContext('2d');
-    const bg = Art.background('plaza', 720, 620, 23);
-    ctx.fillStyle = '#2b2622'; ctx.fillRect(0, 0, 720, 1350);   // tall like a phone screen, so it is not stretched
-    ctx.drawImage(bg, 0, 280, 720, 620);
-    ctx.fillStyle = '#5b5248'; ctx.fillRect(0, 900, 720, 450);   // street continues down
-    Crayon.setSeed(77);
-    for (let i = 0; i < 9; i++) Crayon.line(ctx, [[i * 90 + 10, 980], [i * 90 + 60, 980]], '#e9dfc8', 6, false);
-    // Everyone at in-game size: the hero and all companions on the left, every zombie, elite and boss on the right.
-    const F = [['p:' + ASSETS.heroSkin, 176, 826, 0.58, 'guna_m4'],
-      ...BAL.companions.map((c, i) => ['p:' + c.skin, [141, 221, 114, 238, 86, 60][i], [810, 814, 838, 840, 806, 832][i], 0.52, c.weapon]),
-      ['z:b1', 455, 772, 0.38], ['z:b2', 565, 766, 0.38], ['z:b3', 670, 774, 0.38],
-      ['z:e1', 405, 796, 0.66], ['z:e2', 515, 792, 0.66], ['z:e3', 620, 798, 0.66],
-      ...['z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8'].map((z, i) => ['z:' + z, 345 + i * 46, i % 2 ? 844 : 820, 0.58])];
-    F.sort((a, b) => a[2] - b[2]).forEach(([id, x, y, sc, w]) => this.figure(ctx, id, x, y, sc, false, w));
-    // Title: two crayon lines with a thick dark outline.
-    Crayon.text(ctx, L('크레용', 'CRAYON'), 360, 130, 78, '#f5c542', { align: 'center', stroke: '#2a1d10' });
-    Crayon.text(ctx, L('좀비 시티', 'ZOMBIE CITY'), 360, 235, LANG === 'ko' ? 96 : 88, '#8fd45a', { align: 'center', stroke: '#2a1d10' });
+    const L = Art.themeLayers('city', false);
+    // Tall like a phone screen: sky colour above, the scene in the middle, the street sheet continuing down.
+    ctx.drawImage(L.sky, 0, 0, 720, 2, 0, 0, 720, 290);
+    for (const k of ['sky', 'far', 'mid', 'ground']) ctx.drawImage(L[k], 0, 280);
+    ctx.drawImage(L.ground, 0, 600, 720, 10, 0, 895, 720, 455);
+    // Just the hero and one zombie, at in-game size, facing each other.
+    this.figure(ctx, 'p:' + ASSETS.heroSkin, 250, 790, 0.58, false, 'guna_m4');
+    this.figure(ctx, 'z:z1', 480, 796, 0.58, false);
+    // Title cut out of paper, with a soft shadow.
+    const t = Crayon.canvas(720, 280), tg = t.getContext('2d');
+    Crayon.text(tg, L_('크레용', 'CRAYON'), 360, 110, 78, '#f5c542', { align: 'center', stroke: '#2a1d10' });
+    Crayon.text(tg, L_('좀비 시티', 'ZOMBIE CITY'), 360, 215, LANG === 'ko' ? 96 : 88, '#8fd45a', { align: 'center', stroke: '#2a1d10' });
+    const pc = Paper.cut(t, 8, 4, 10); ctx.drawImage(pc.c, -pc.pad, 20 - pc.pad);
     return c.toDataURL();
   },
 

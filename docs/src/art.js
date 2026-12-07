@@ -331,87 +331,102 @@ window.Art = (() => {
   };
   const rock = (g, x, y, s, col = '#8a7f74') => C.shape(g, C.poly([[x - 26 * s, y], [x - 18 * s, y - 20 * s], [x + 4 * s, y - 28 * s], [x + 24 * s, y - 14 * s], [x + 28 * s, y]]), col, { lw: 3 });
   const bush = (g, x, y, s, col = '#5f9a4a') => { for (const [dx, r] of [[-16, 16], [0, 22], [17, 15]]) C.shape(g, C.ellipse(x + dx * s, y - r * 0.7 * s, r * s, r * 0.8 * s), col, { lw: 3 }); };
-  const hills = (g, w, y, col, n, hgt) => { for (let i = 0; i <= n; i++) { const x = i * w / n; C.shape(g, C.ellipse(x, y, w / n * 0.8, hgt), col, { lw: 3 }); C.shape(g, C.ellipse(x + w, y, w / n * 0.8, hgt), col, { lw: 3 }); } };
   // Keep corners crisp: crayon outlines round off between points, so add points next to each corner.
   const sharp = pts => C.poly(pts.flatMap((a, i) => { const b = pts[(i + 1) % pts.length]; return [a, [a[0] + (b[0] - a[0]) * 0.08, a[1] + (b[1] - a[1]) * 0.08], [a[0] + (b[0] - a[0]) * 0.92, a[1] + (b[1] - a[1]) * 0.92]]; }));
-  const band = (g, w, y, hgt, col, o = {}) => C.fill(g, C.rect(-10, y, w + 80, hgt, 0, 0), col, Object.assign({ angle: 0.05, hatch: 4 }, o));
-  const THEMES = {
-    river: { sky: 'day', ground: '#7fa25a', draw(g, w, at) {
-      hills(g, w, 360, '#8fb07a', 4, 70);
-      at([60, 250, 430, 610], x => tree(g, x, 372, 0.9));
-      band(g, w, 372, 60, '#5aa0d0'); for (let i = 0; i < 14; i++) at([i * 52], x => C.line(g, [[x, 390 + (i % 3) * 12], [x + 30, 390 + (i % 3) * 12]], '#e8f6ff', 3, false));
-      C.line(g, [[-10, 432], [w + 70, 432]], INK, 3, false);
-      at([0], x => C.shape(g, C.rect(x - 8, 300, 16, 140, 3), '#7a5a3e', { lw: 3 }));   // jetty post on the seam
-    }, floor(g, w, at) { at([120, 380, 600], x => bush(g, x, 600, 0.8, '#4f8a3a')); at([250, 520], x => rock(g, x, 470, 0.7)); } },
-    desert: { sky: 'hot', ground: '#e3c27a', draw(g, w, at) {
-      hills(g, w, 400, '#e8b870', 3, 90); hills(g, w, 425, '#d9a65a', 5, 50);
-      at([140, 520], x => C.shape(g, sharp([[x - 60, 380], [x, 300], [x + 60, 380]]), '#d8b060', { lw: 3 }));   // far pyramids
-      at([0, 330], x => cactus(g, x, 430, 1));
-    }, floor(g, w, at) { at([200, 470, 650], x => rock(g, x, 600, 0.8, '#c09a6a')); at([90, 560], x => cactus(g, x, 470, 0.5)); } },
-    jungle: { sky: 'green', ground: '#7a6a3a', draw(g, w, at) {
-      hills(g, w, 300, '#3f7a3a', 5, 140); hills(g, w, 380, '#4f8a3a', 6, 90);
-      at([0, 180, 360, 540], x => { tree(g, x, 430, 1.7); C.line(g, [[x + 30, 250], [x + 26, 300], [x + 34, 350]], '#3f7a3a', 4, false); });
-    }, floor(g, w, at) { at([80, 300, 520, 680], x => bush(g, x, 610, 1, '#3f7a3a')); at([200, 440], x => bush(g, x, 470, 0.6, '#5f9a4a')); } },
-    beach: { sky: 'day', ground: '#ecd49a', draw(g, w, at) {
-      band(g, w, 330, 100, '#3f8ac8'); band(g, w, 330, 20, '#2f6aa8');
-      for (let i = 0; i < 12; i++) at([i * 60], x => C.line(g, [[x, 350 + (i % 4) * 18], [x + 28, 350 + (i % 4) * 18]], '#e8f6ff', 3, false));
-      at([420], x => { C.shape(g, C.poly([[x, 330], [x + 40, 330], [x + 30, 318], [x + 8, 318]]), '#e8e0d0', { lw: 2.5 }); C.line(g, [[x + 20, 318], [x + 20, 280]], INK, 3, false); C.shape(g, C.poly([[x + 22, 282], [x + 42, 312], [x + 22, 312]]), '#f6f0e0', { lw: 2 }); });
-      at([0, 300], x => palm(g, x, 440, 1));
-    }, floor(g, w, at) { at([150, 560], x => { C.shape(g, C.ellipse(x, 600, 20, 8), '#f6a0a0', { lw: 2.5 }); }); at([420], x => rock(g, x, 480, 0.6, '#b8a890')); } },
-    snow: { sky: 'snow', ground: '#eef2f6', draw(g, w, at) {
-      at([100, 360, 600], x => { C.shape(g, sharp([[x - 140, 400], [x, 200], [x + 140, 400]]), '#9aa8b8', { lw: 3 }); C.fill(g, C.poly([[x - 45, 265], [x, 200], [x + 45, 265], [x + 15, 255], [x - 10, 270]]), '#ffffff', { base: 0.95, grain: 0.3 }); });
-      hills(g, w, 420, '#f4f6f8', 5, 40);
-      at([0, 200, 420, 560], x => pine(g, x, 430, 1, '#3f6a5a', true));
-    }, floor(g, w, at) { at([130, 400, 640], x => C.shape(g, C.ellipse(x, 600, 40, 12), '#ffffff', { lw: 2.5 })); at([300], x => pine(g, x, 480, 0.5, '#3f6a5a', true)); } },
-    forest: { sky: 'dusk', ground: '#6f8a4a', draw(g, w, at) {
-      hills(g, w, 380, '#5a6a6a', 4, 90);
-      for (let i = 0; i < 10; i++) at([i * 72 + 20], x => pine(g, x, 400 - (i % 2) * 10, 1.1, '#2f5a3a'));
-      for (let i = 0; i < 8; i++) at([i * 90], x => pine(g, x, 434, 1.3, '#3f6a3a'));
-    }, floor(g, w, at) { at([140, 420, 640], x => bush(g, x, 605, 0.8, '#3f6a3a')); at([300], x => C.shape(g, C.rect(x - 30, 470, 60, 14, 6), '#7a5a3a', { lw: 3 })); } },
-    farm: { sky: 'day', ground: '#a08a5a', draw(g, w, at) {
-      hills(g, w, 370, '#9ab07a', 4, 60);
-      band(g, w, 360, 30, '#e0c060'); band(g, w, 390, 22, '#7fa25a'); band(g, w, 410, 22, '#d0b050');
-      at([470], x => { C.shape(g, C.rect(x, 300, 110, 90, 0, 2), '#c0443a'); C.shape(g, sharp([[x - 10, 302], [x + 55, 250], [x + 120, 302]]), '#8a3a30'); C.shape(g, C.rect(x + 38, 340, 34, 50, 2), '#f6ecd2', { lw: 3 }); });
-      at([150], x => { C.shape(g, C.rect(x, 280, 40, 110, 4), '#b8b0a0'); C.shape(g, C.ellipse(x + 20, 280, 20, 14), '#8a8f92'); });
-      for (let i = 0; i < 12; i++) at([i * 60], x => { C.shape(g, C.rect(x, 404, 8, 30, 2), '#e8dcc0', { lw: 2.5 }); C.line(g, [[x, 412], [x + 60, 412]], '#8a6a4a', 4, false); });
-    }, floor(g, w, at) { at([200, 560], x => C.shape(g, C.ellipse(x, 600, 34, 22), '#e0c060', { lw: 3 })); at([400], x => rock(g, x, 470, 0.5)); } },
-    canyon: { sky: 'hot', ground: '#c88a5a', draw(g, w, at) {
-      at([80, 330, 560], x => { C.shape(g, sharp([[x - 90, 420], [x - 70, 250], [x + 70, 250], [x + 90, 420]]), '#b85a3a', { lw: 3 }); C.fill(g, C.rect(x - 75, 300, 150, 14, 0, 1), 'rgba(80,30,20,0.4)', { base: 0.4 }); C.fill(g, C.rect(x - 80, 350, 160, 12, 0, 1), 'rgba(80,30,20,0.35)', { base: 0.4 }); });
-      hills(g, w, 428, '#d0784a', 5, 30);
-      at([0, 450], x => rock(g, x, 432, 1.4, '#9a4a30'));
-    }, floor(g, w, at) { at([150, 380, 620], x => rock(g, x, 605, 0.9, '#a85a3a')); at([520], x => cactus(g, x, 470, 0.45)); } },
-    volcano: { sky: 'blood', ground: '#4a3a3a', draw(g, w, at) {
-      at([360], x => { C.shape(g, sharp([[x - 260, 420], [x - 50, 170], [x + 50, 170], [x + 260, 420]]), '#3a2a2a', { lw: 3 });
-        C.fill(g, C.poly([[x - 50, 172], [x + 50, 172], [x + 30, 230], [x + 10, 200], [x - 20, 260], [x - 30, 200]]), '#ff7a2a', { base: 0.9, grain: 0.4 });
-        for (let i = 0; i < 4; i++) C.fill(g, C.ellipse(x - 30 + i * 22, 140 - i * 26, 30 + i * 10, 20 + i * 5), '#3a3036', { base: 0.6 }); });
-      hills(g, w, 428, '#2f2626', 5, 40);
-      at([0, 620], x => rock(g, x, 432, 1.3, '#2a2222'));
-    }, floor(g, w, at) { at([180, 470], x => C.line(g, [[x - 40, 520], [x - 10, 528], [x + 20, 518], [x + 50, 530]], '#ff7a2a', 4, false)); at([320, 640], x => rock(g, x, 605, 0.9, '#2a2222')); } },
+  const hills = (g, w, y, col, n, hgt) => { for (let i = 0; i < n; i++) C.shape(g, C.ellipse(i * w / n, y, w / n * 0.8, hgt), col, { lw: 3 }); };
+  const flat = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const lines = (g, w, y0, n, col, gap = 52, rows = 3, rs = 12) => { for (let i = 0; i < n; i++) { const x = i * gap, y = y0 + (i % rows) * rs; C.line(g, [[x, y], [x + 30, y]], col, 3, false); } };
+  const buildings = (g, w, base, hmin, hmax, cols, win, night) => {
+    let x = 0;
+    while (x < w) { const bw = 90 + C.rnd() * 70, bh = hmin + C.rnd() * (hmax - hmin), col = cols[Math.floor(C.rnd() * cols.length)];
+      C.shape(g, C.rect(x, base - bh, bw, bh + 4, 0, 2), col);
+      if (win) { C.fill(g, C.rect(x + 2, base - bh + 2, bw * 0.22, bh, 0, 1), SHADE, { base: 0.35, grain: 0.85, angle: 1.2 }); windows(g, x, base - bh, bw, base - 6, night); }
+      x += bw + (win ? 14 : -4); }
   };
-  // A seamless themed background: drawn 60px wider than the tile, features repeated one tile later,
-  // and the extra strip blended back onto the left edge so the loop has no seam.
-  function themeBackground(id, night, w = 720, h = 620) {
-    const T = THEMES[id], ext = 60, [s1, s2, sun] = SKIES[night ? 'night' : T.sky];
-    C.setSeed(300 + id.length * 13 + id.charCodeAt(1) + (night ? 7 : 0));
-    const big = C.canvas(w + ext, h), g = big.getContext('2d'), at = (xs, f) => xs.forEach(x => { f(x); f(x + w); });
-    g.fillStyle = '#efe4cf'; g.fillRect(0, 0, w + ext, h);
-    C.fill(g, C.rect(-10, -10, w + ext + 20, 260, 0, 0), s1, { angle: -0.2, hatch: 4 });
-    C.fill(g, C.rect(-10, 170, w + ext + 20, 270, 0, 0), s2, { angle: 0.15, hatch: 4 });
-    C.shape(g, C.ellipse(night ? 600 : 560, night ? 90 : 130, night ? 40 : 56, night ? 40 : 56), sun, { lineColor: night ? '#c8c0a0' : '#d9902a', lw: 3 });
-    if (night) for (let i = 0; i < 30; i++) at([C.rnd() * w], x => C.fill(g, C.ellipse(x, C.rnd() * 200, 2, 2), '#fff8d0', { base: 1, grain: 0.3 }));
-    if (id !== 'desert' && id !== 'volcano') at([120, 420], x => { for (let i = 0; i < 3; i++) C.shape(g, C.ellipse(x + i * 34, 80 - (i % 2) * 14, 34, 20), night ? '#4a4460' : '#f6f2ea', { lw: 2.5 }); });
-    T.draw(g, w, at);
-    C.fill(g, C.rect(-10, 432, w + ext + 20, h - 432 + 10, 0, 0), T.ground, { angle: 0.05, hatch: 4 });
-    C.fill(g, C.rect(-10, 432, w + ext + 20, 12, 0, 2), 'rgba(20,10,25,0.35)', { base: 0.4, grain: 0.85 });
-    T.floor(g, w, at);
-    if (night) { g.fillStyle = 'rgba(20,20,70,0.3)'; g.fillRect(0, 0, w + ext, h); }
+  const lamp = (g, x, y) => { C.shape(g, C.rect(x - 4, y - 120, 8, 120, 2), '#4a4a52', { lw: 2.5 }); C.shape(g, C.ellipse(x, y - 124, 12, 10), '#f6e7a8', { lw: 2.5 }); };
+  // Each theme draws three paper layers: far (slow), mid, and floor props on the ground (moves with the fight).
+  const THEMES = {
+    city: { sky: 'dusk', ground: '#6a686e', walk: '#b9ad9a',
+      far(g, w, n) { buildings(g, w, 432, 140, 260, n ? ['#3a3a52', '#45405a'] : ['#b8a8b8', '#a8b0c0', '#c0b0a0'], false); },
+      mid(g, w, n, at) { buildings(g, w, 434, 110, 230, n ? ['#4a3f5a', '#3f4a62', '#5a4a4a'] : ['#a9564a', '#6d7b8f', '#c9a04a', '#7f6a5a', '#5d6e5a', '#9a6a8a'], true, n); at([0, 360], x => lamp(g, x + 70, 436)); },
+      floor(g, w, n, at) { for (let x = 20; x < w; x += 120) flat(g, x, 556, 64, 10, '#f2efe2'); } },
+    river: { sky: 'day', ground: '#7fa25a',
+      far(g, w, n, at) { hills(g, w, 360, '#8fb07a', 4, 70); flat(g, 0, 372, w, 60, '#5aa0d0'); lines(g, w, 390, 14, '#e8f6ff'); },
+      mid(g, w, n, at) { at([60, 250, 430, 610], x => tree(g, x, 376, 0.9)); },
+      floor(g, w, n, at) { at([120, 380, 600], x => bush(g, x, 600, 0.8, '#4f8a3a')); at([250, 520], x => rock(g, x, 470, 0.7)); } },
+    desert: { sky: 'hot', ground: '#e3c27a',
+      far(g, w, n, at) { at([140, 520], x => C.shape(g, sharp([[x - 60, 380], [x, 300], [x + 60, 380]]), '#d8b060', { lw: 3 })); hills(g, w, 410, '#e8b870', 3, 70); },
+      mid(g, w, n, at) { hills(g, w, 436, '#d9a65a', 5, 40); at([0, 330], x => cactus(g, x, 436, 1)); },
+      floor(g, w, n, at) { at([200, 470, 650], x => rock(g, x, 600, 0.8, '#c09a6a')); at([90, 560], x => cactus(g, x, 470, 0.5)); } },
+    jungle: { sky: 'green', ground: '#7a6a3a',
+      far(g, w) { hills(g, w, 300, '#3f7a3a', 5, 140); },
+      mid(g, w, n, at) { hills(g, w, 400, '#4f8a3a', 6, 70); at([0, 180, 360, 540], x => { tree(g, x, 436, 1.7); C.line(g, [[x + 30, 250], [x + 26, 300], [x + 34, 350]], '#2f6a2a', 4, false); }); },
+      floor(g, w, n, at) { at([80, 300, 520, 680], x => bush(g, x, 610, 1, '#3f7a3a')); at([200, 440], x => bush(g, x, 470, 0.6, '#5f9a4a')); } },
+    beach: { sky: 'day', ground: '#ecd49a',
+      far(g, w, n, at) { flat(g, 0, 330, w, 102, '#3f8ac8'); flat(g, 0, 330, w, 18, '#2f6aa8'); lines(g, w, 352, 12, '#e8f6ff', 60, 4, 18);
+        at([420], x => { C.shape(g, C.poly([[x, 330], [x + 40, 330], [x + 30, 318], [x + 8, 318]]), '#e8e0d0', { lw: 2.5 }); C.line(g, [[x + 20, 318], [x + 20, 280]], INK, 3, false); C.shape(g, C.poly([[x + 22, 282], [x + 42, 312], [x + 22, 312]]), '#f6f0e0', { lw: 2 }); }); },
+      mid(g, w, n, at) { at([40, 330], x => palm(g, x, 440, 1)); },
+      floor(g, w, n, at) { at([150, 560], x => C.shape(g, C.ellipse(x, 600, 20, 8), '#f6a0a0', { lw: 2.5 })); at([420], x => rock(g, x, 480, 0.6, '#b8a890')); } },
+    snow: { sky: 'snow', ground: '#eef2f6',
+      far(g, w, n, at) { at([100, 360, 600], x => { C.shape(g, sharp([[x - 140, 410], [x, 200], [x + 140, 410]]), '#9aa8b8', { lw: 3 }); C.fill(g, C.poly([[x - 45, 265], [x, 200], [x + 45, 265], [x + 15, 255], [x - 10, 270]]), '#ffffff', { base: 0.95, grain: 0.3 }); }); },
+      mid(g, w, n, at) { hills(g, w, 430, '#f4f6f8', 5, 36); at([0, 200, 420, 560], x => pine(g, x, 436, 1, '#3f6a5a', true)); },
+      floor(g, w, n, at) { at([130, 400, 640], x => C.shape(g, C.ellipse(x, 600, 40, 12), '#ffffff', { lw: 2.5 })); at([300], x => pine(g, x, 480, 0.5, '#3f6a5a', true)); } },
+    forest: { sky: 'dusk', ground: '#6f8a4a',
+      far(g, w, n, at) { hills(g, w, 380, '#5a6a6a', 4, 90); for (let i = 0; i < 10; i++) at([i * 72 + 20], x => pine(g, x, 404 - (i % 2) * 10, 1.1, '#2f5a3a')); },
+      mid(g, w, n, at) { for (let i = 0; i < 6; i++) at([i * 120 + 40], x => pine(g, x, 438, 1.3, '#3f6a3a')); },
+      floor(g, w, n, at) { at([140, 420, 640], x => bush(g, x, 605, 0.8, '#3f6a3a')); at([300], x => C.shape(g, C.rect(x - 30, 470, 60, 14, 6), '#7a5a3a', { lw: 3 })); } },
+    farm: { sky: 'day', ground: '#a08a5a',
+      far(g, w, n, at) { hills(g, w, 370, '#9ab07a', 4, 60); flat(g, 0, 360, w, 30, '#e0c060'); flat(g, 0, 390, w, 22, '#7fa25a'); flat(g, 0, 412, w, 22, '#d0b050');
+        at([470], x => { C.shape(g, C.rect(x, 300, 110, 90, 0, 2), '#c0443a'); C.shape(g, sharp([[x - 10, 302], [x + 55, 250], [x + 120, 302]]), '#8a3a30'); C.shape(g, C.rect(x + 38, 340, 34, 50, 2), '#f6ecd2', { lw: 3 }); });
+        at([150], x => { C.shape(g, C.rect(x, 280, 40, 110, 4), '#b8b0a0'); C.shape(g, C.ellipse(x + 20, 280, 20, 14), '#8a8f92'); }); },
+      mid(g, w, n, at) { for (let i = 0; i < 12; i++) at([i * 60], x => { C.shape(g, C.rect(x, 404, 8, 32, 2), '#e8dcc0', { lw: 2.5 }); C.line(g, [[x, 414], [x + 60, 414]], '#8a6a4a', 4, false); }); },
+      floor(g, w, n, at) { at([200, 560], x => C.shape(g, C.ellipse(x, 600, 34, 22), '#e0c060', { lw: 3 })); at([400], x => rock(g, x, 470, 0.5)); } },
+    canyon: { sky: 'hot', ground: '#c88a5a',
+      far(g, w, n, at) { at([80, 330, 560], x => { C.shape(g, sharp([[x - 90, 430], [x - 70, 250], [x + 70, 250], [x + 90, 430]]), '#b85a3a', { lw: 3 }); C.fill(g, C.rect(x - 75, 300, 150, 14, 0, 1), 'rgba(80,30,20,0.4)', { base: 0.4 }); C.fill(g, C.rect(x - 80, 350, 160, 12, 0, 1), 'rgba(80,30,20,0.35)', { base: 0.4 }); }); },
+      mid(g, w, n, at) { hills(g, w, 436, '#d0784a', 5, 30); at([0, 450], x => rock(g, x, 436, 1.4, '#9a4a30')); },
+      floor(g, w, n, at) { at([150, 380, 620], x => rock(g, x, 605, 0.9, '#a85a3a')); at([520], x => cactus(g, x, 470, 0.45)); } },
+    volcano: { sky: 'blood', ground: '#4a3a3a',
+      far(g, w, n, at) { at([360], x => { C.shape(g, sharp([[x - 260, 430], [x - 50, 170], [x + 50, 170], [x + 260, 430]]), '#3a2a2a', { lw: 3 });
+        C.fill(g, C.poly([[x - 50, 172], [x + 50, 172], [x + 30, 230], [x + 10, 200], [x - 20, 260], [x - 30, 200]]), '#ff7a2a', { base: 0.9, grain: 0.4 });
+        for (let i = 0; i < 4; i++) C.fill(g, C.ellipse(x - 30 + i * 22, 140 - i * 26, 30 + i * 10, 20 + i * 5), '#3a3036', { base: 0.6 }); }); },
+      mid(g, w, n, at) { hills(g, w, 436, '#2f2626', 5, 40); at([0, 620], x => rock(g, x, 436, 1.3, '#2a2222')); },
+      floor(g, w, n, at) { at([180, 470], x => C.line(g, [[x - 40, 520], [x - 10, 528], [x + 20, 518], [x + 50, 530]], '#ff7a2a', 4, false)); at([320, 640], x => rock(g, x, 605, 0.9, '#2a2222')); } },
+  };
+  // Layer that tiles left-right: drawn wider, then whatever spills past either edge is folded back onto the other side.
+  function foldLayer(w, h, draw) {
+    const P = 320, big = C.canvas(w + P * 2, h), g = big.getContext('2d');
+    g.translate(P, 0); draw(g, (xs, f) => xs.forEach(f));
     const c = C.canvas(w, h), o = c.getContext('2d');
-    o.drawImage(big, 0, 0);
-    const strip = C.canvas(ext, h), sg = strip.getContext('2d');
-    sg.drawImage(big, -w, 0);
-    const fade = sg.createLinearGradient(0, 0, ext, 0); fade.addColorStop(0, '#000'); fade.addColorStop(1, 'rgba(0,0,0,0)');
-    sg.globalCompositeOperation = 'destination-in'; sg.fillStyle = fade; sg.fillRect(0, 0, ext, h);
-    o.drawImage(strip, 0, 0);
+    o.drawImage(big, -P, 0); o.drawImage(big, -P - w, 0); o.drawImage(big, -P + w, 0);
+    return c;
+  }
+  const nightTint = (c, a = 0.32) => { const g = c.getContext('2d'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(20,20,70,${a})`; g.fillRect(0, 0, c.width, c.height); return c; };
+  // The paper layers of one theme: sky (still), far and mid card layers, and the ground sheet with its props.
+  function themeLayers(id, night, w = 720, h = 620) {
+    const T = THEMES[id], [s1, s2, sun] = SKIES[night ? 'night' : T.sky];
+    C.setSeed(300 + id.length * 13 + id.charCodeAt(1) + (night ? 7 : 0));
+    const sky = C.canvas(w, h), g = sky.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 440);
+    gr.addColorStop(0, s1); gr.addColorStop(1, s2); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(Paper.grain, 'repeat'); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+    if (night) for (let i = 0; i < 30; i++) { g.fillStyle = '#fff8d0'; g.fillRect(C.rnd() * w, C.rnd() * 220, 3, 3); }
+    const deco = C.canvas(w, 260), dg = deco.getContext('2d');
+    C.shape(dg, C.ellipse(night ? 600 : 560, night ? 90 : 120, night ? 40 : 56, night ? 40 : 56), sun, { lineColor: night ? '#c8c0a0' : '#d9902a', lw: 3 });
+    if (id !== 'desert' && id !== 'volcano') for (const x of [100, 400]) for (let i = 0; i < 3; i++) C.shape(dg, C.ellipse(x + i * 34, 80 - (i % 2) * 14, 34, 20), night ? '#4a4460' : '#f6f2ea', { lw: 2.5 });
+    const dc = Paper.cut(deco, 5, 3, 6); g.drawImage(dc.c, -dc.pad, -dc.pad);
+    const far = Paper.cutLoop(foldLayer(w, h, (g, at) => T.far(g, w, night, at)), 5, 3, 8);
+    const mid = Paper.cutLoop(foldLayer(w, h, (g, at) => T.mid(g, w, night, at)), 5, 3, 10);
+    const ground = Paper.cutLoop(foldLayer(w, h, (g, at) => {
+      flat(g, 0, 432, w, h - 432, T.ground);
+      if (T.walk) flat(g, 0, 432, w, 22, T.walk);
+      T.floor(g, w, night, at);
+    }), 5, 4, 10);
+    if (night) [far, mid, ground].forEach(c => nightTint(c));
+    return { sky, far, mid, ground };
+  }
+  // All layers flattened into one picture (start screen, challenge fights).
+  function themeStill(id, night, w = 720, h = 620) {
+    const L = themeLayers(id, night, w, h), c = C.canvas(w, h), g = c.getContext('2d');
+    for (const k of ['sky', 'far', 'mid', 'ground']) g.drawImage(L[k], 0, 0);
     return c;
   }
   // Foam line for the beach: rolls in front of the sea.
@@ -575,5 +590,5 @@ window.Art = (() => {
     return c;
   }
 
-  return { person, zombie, weapon, weaponKind, MUZZLE, background, loopBackground, themeBackground, waves, THEMES, button, panel, bar, shadow, flash, splat, portrait, icon, ICONS, PEOPLE, ZOMBIES, LOCS };
+  return { person, zombie, weapon, weaponKind, MUZZLE, background, loopBackground, themeLayers, themeStill, waves, THEMES, button, panel, bar, shadow, flash, splat, portrait, icon, ICONS, PEOPLE, ZOMBIES, LOCS };
 })();

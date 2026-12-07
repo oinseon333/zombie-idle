@@ -1,7 +1,7 @@
 // Challenge battle scene: plays arena, world boss and tower fights on screen.
 // The result (win/lose, damage, rewards) is decided first in modes.js; this scene shows that fight
 // with real hits and crits, and guards make sure the picture always ends the way the result says.
-const CH_BG = { arena: 'plaza', wb: 'hospital2', tower: 'police2' };
+const CH_BG = { arena: ['city', false], wb: ['volcano', false], tower: ['city', true] };
 const OPP_SKINS = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'];
 const OPP_WEAPONS = ['guna_m4', 'guna_mg', 'guna_shotgun', 'guna_snipe', 'gunb_pistol', 'gunb_revolver', 'gunb_submachinegun'];
 
@@ -16,7 +16,7 @@ class Challenge extends Phaser.Scene {
     this.speed = 1; this.elapsed = 0; this.done = false;
     this.limit = 30;
     const loc = CH_BG[c.mode];
-    this.add.image(0, 0, ArtCache.tex(this, 'bg_' + loc, () => Art.background(loc))).setOrigin(0, 0).setDepth(-20);
+    this.add.image(0, 0, ArtCache.tex(this, 'chbg_' + c.mode, () => Art.themeStill(loc[0], loc[1]))).setOrigin(0, 0).setDepth(-20);
 
     // My party: same places as the main battle.
     this.charK = 0.36;   // same small size as the main battle
@@ -218,7 +218,7 @@ class Challenge extends Phaser.Scene {
   }
   downEnemy(e) {
     if (!e.active) return;
-    if (e.isBoss) { if (e.anims_.die) e.play(e.anims_.die, false); this.tweens.add({ targets: e, alpha: 0, delay: 600, duration: 400 }); }
+    if (e.isBoss) { if (e.bar) e.bar.destroy && e.bar.destroy(); e.burst(); }
     else { e.play(`${e.weapon}/die`, false); }
   }
 }

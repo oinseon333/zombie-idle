@@ -14,7 +14,10 @@ class Battle extends Phaser.Scene {
     ArtCache.tex(this, 'bar', () => Art.bar());
     this.charK = 0.36;   // character size on the main screen (half of the old 0.72)
     this.gspeed = S.speed || 1;
-    this.bg = this.add.tileSprite(0, 0, W, H, this.bgKey()).setOrigin(0, 0).setDepth(-20);
+    // 2.5D paper scenery: each layer slides at its own speed (far ones slower).
+    this.BG_LAYERS = [['sky', 0], ['far', 0.25], ['mid', 0.55], ['ground', 1]];
+    this.bgL = this.BG_LAYERS.map((l, i) => this.add.tileSprite(0, 0, W, H, '__DEFAULT').setOrigin(0, 0).setDepth(-24 + i));
+    this.setBg();
     this.makeWeather(); this.applyWeather();
     this.zombies = [];
     this.party = [];
@@ -36,13 +39,16 @@ class Battle extends Phaser.Scene {
     const T = ASSETS.themes, i = S.chapter - 1, th = T[i % T.length], lap = Math.floor(i / T.length);
     return { th, wx: th.wx[lap % th.wx.length], lap };
   }
-  bgKey() {
-    const { th, wx, lap } = this.sceneInfo(), night = wx.startsWith('night');
-    if (th.id === 'city') {   // downtown keeps the old street pictures, night ones at night
-      const list = ASSETS.backgrounds.filter(b => /2$/.test(b) === night), loc = list[lap % list.length];
-      return ArtCache.tex(this, 'bgl_' + loc, () => Art.loopBackground(loc));
-    }
-    return ArtCache.tex(this, 'th_' + th.id + (night ? '_n' : ''), () => Art.themeBackground(th.id, night));
+  // Paper layers of this chapter's scenery: sky, far, mid, ground (each drawn once, then kept as textures).
+  bgKey() { const { th, wx } = this.sceneInfo(); return 'th_' + th.id + (wx.startsWith('night') ? '_n' : ''); }
+  setBg() {
+    const key = this.bgKey();
+    if (this.bgNow === key) return false;
+    const { th, wx } = this.sceneInfo(); let L = null;
+    const make = n => () => (L = L || Art.themeLayers(th.id, wx.startsWith('night')))[n];
+    this.BG_LAYERS.forEach(([n], i) => this.bgL[i].setTexture(ArtCache.tex(this, key + '_' + n, make(n))));
+    this.bgNow = key;
+    return true;
   }
 
   // Weather layer: dark sky for rain and storms, falling rain or snow, lightning flashes, beach waves.
@@ -149,8 +155,8 @@ class Battle extends Phaser.Scene {
     const st = heroStats();
     this.bossTimeMax = st.bossTime;
     this.bossTimeLeft = this.isBoss() ? st.bossTime : 0;
-    if (this.bg.texture.key !== this.bgKey()) {
-      this.bg.setTexture(this.bgKey()); this.applyWeather();
+    if (this.setBg()) {
+      this.applyWeather();
       const { th, wx } = this.sceneInfo(), icon = { day: '☀', night: '🌙', rain: '🌧', storm: '⛈', snow: '❄', nightsnow: '❄' }[wx];
       this.floatText(W / 2, 150, `${icon} ${L(th.ko, th.en)}`, '#ffffff', true);
     }
@@ -199,11 +205,8 @@ class Battle extends Phaser.Scene {
       S.gold += g;
       this.floatText(z.x, z.y - 60, '+' + fmtNum(g), '#ffd84a');
       Sound.play('zdie'); Sound.play('coin');
-      const k = ArtCache.tex(this, 'fx_splat', () => Art.splat('#7fb04a'));
-      const s = this.add.image(z.x, z.y - 40, k).setDepth(2400).setScale(z.type_ === 'boss' ? 2.4 : 1.1);
-      this.tweens.add({ targets: s, scale: s.scale * 1.5, alpha: 0, duration: 450, onComplete: () => s.destroy() });
     }
-    if (z.anims_.die && reward) { z.play(z.anims_.die, false); this.time.delayedCall(700, () => this.fadeOut(z)); }
+    if (reward) z.burst();          // paper burst: pieces fly off and fade in a white puff
     else this.fadeOut(z);
   }
   fadeOut(z) { this.tweens.add({ targets: z, alpha: 0, duration: 300, onComplete: () => z.destroy() }); }
@@ -257,7 +260,7 @@ class Battle extends Phaser.Scene {
 
     // While nobody is fighting at the front, the street scrolls and the party walks.
     const moving = !h.dead && !alive.some(z => z.reached);
-    if (moving) this.bg.tilePositionX += 60 * dt;
+    if (moving) this.BG_LAYERS.forEach(([, v], i) => { this.bgL[i].tilePositionX += 60 * v * dt; });
     for (const p of this.party) {
       const k = p.st.kind;
       if (moving && k === 'stand') this.survAnim(p, 'walk', true);
