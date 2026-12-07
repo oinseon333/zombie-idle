@@ -33,6 +33,7 @@ window.UI = {
     const snd = (id, k, on, off) => { const b = $(id); const show = () => { b.textContent = Sound.pref[k] ? on : off; b.classList.toggle('off', !Sound.pref[k]); };
       b.onclick = () => { Sound.unlock(); Sound.setPref(k, !Sound.pref[k]); show(); }; show(); };
     snd('sndBgm', 'bgm', '♪ 음악', '♪ 꺼짐'); snd('sndSfx', 'sfx', '효과음', '효과음 꺼짐');
+    if (!Auth.ready()) $('sndAcc').style.display = 'none';   // account button appears once login is set up
     $('sndAcc').onclick = () => { if (!(window.Fight && Fight.active)) this.accountPopup(); };
     checkMilestones();
     const wk = checkWeek(); if (wk) setTimeout(() => this.weekPopup(wk), 800);

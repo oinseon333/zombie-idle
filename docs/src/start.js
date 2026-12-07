@@ -42,13 +42,13 @@ window.Start = {
     const btn = (id, cls, label) => `<button id="${id}" class="sbtn ${cls}">${label}</button>`;
     el.innerHTML = `<div class="sbox">${logged
       ? `<div class="slabel">${Auth.label()}</div>${btn('stGo', 'go', '시작하기')}<a id="stSwitch" class="slink">계정 바꾸기</a>`
-      : btn('stKakao', 'kakao', '<b>💬</b> 카카오로 시작하기') + btn('stGoogle', 'google', '<b>G</b> Google로 시작하기') + btn('stGuest', 'guest', '게스트로 시작')}
-      <div class="snote">${logged || Auth.ready() ? '' : '계정 로그인은 준비 중이에요. 지금은 게스트로 즐겨 주세요.'}</div></div>`;
+      : (Auth.ready() ? btn('stKakao', 'kakao', '<b>💬</b> 카카오로 시작하기') + btn('stGoogle', 'google', '<b>G</b> Google로 시작하기') : '') + btn('stGuest', 'guest', Auth.ready() ? '게스트로 시작' : '시작하기')}</div>`;
     const $ = id => document.getElementById(id);
     const go = async () => { Sound.unlock(); Sound.play('click'); el.querySelector('.sbox').innerHTML = '<div class="slabel">불러오는 중...</div>'; await onStart(); el.remove(); };
     const login = p => { if (!Auth.signIn(p)) { UI_toast('로그인 설정이 아직 안 되어 있어요. 게스트로 시작해 주세요.'); } };
-    if (logged) { $('stGo').onclick = go; $('stSwitch').onclick = () => { Auth.signOut(); el.remove(); this.show(onStart); }; }
-    else { $('stKakao').onclick = () => login('kakao'); $('stGoogle').onclick = () => login('google'); $('stGuest').onclick = () => { Auth.guest(); go(); }; }
+    if (logged && !Auth.ready()) { $('stGo').onclick = go; $('stSwitch').remove(); }
+    else if (logged) { $('stGo').onclick = go; $('stSwitch').onclick = () => { Auth.signOut(); el.remove(); this.show(onStart); }; }
+    else { if (Auth.ready()) { $('stKakao').onclick = () => login('kakao'); $('stGoogle').onclick = () => login('google'); } $('stGuest').onclick = () => { Auth.guest(); go(); }; }
   },
 };
 
