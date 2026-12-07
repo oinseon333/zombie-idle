@@ -386,7 +386,8 @@ class Battle extends Phaser.Scene {
     const xp = BAL.xpKill(S.chapter, S.stage) * (boss ? BAL.xpBossMul : 1);
     const wasReady = canRebirth();
     if (addXp(xp) > 0) {
-      this.floatText(HERO_X, GROUND - 110, 'LEVEL UP! Lv.' + S.hlv, '#7dff7a', true);
+      const lu = document.getElementById('lvUp');   // big flashing LEVEL UP! under the level bar (restart the animation)
+      lu.classList.remove('on'); void lu.offsetWidth; lu.classList.add('on');
       Sound.play('level');
       const st = heroStats(); this.hero.hpMax = st.hp; this.hero.hp = st.hp;
       if (!wasReady && canRebirth()) UI.rebirthReady();
