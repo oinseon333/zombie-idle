@@ -32,8 +32,8 @@ window.ArtCache = {
       btnGreen: url(Art.button(240, 90, '#8fd45a', 3)), btnOrange: url(Art.button(240, 90, '#f59e4a', 4)),
       btnTab: url(Art.button(240, 90, '#6e5a45', 5)),
       // Each tab has its own colour.
-      tab_stat: url(Art.button(240, 90, '#f5c542', 11)), tab_gem: url(Art.button(240, 90, '#b77ae8', 12)), tab_comp: url(Art.button(240, 90, '#5ab4ee', 13)),
-      tab_rebirth: url(Art.button(240, 90, '#f0705e', 14)), tab_mode: url(Art.button(240, 90, '#66cc6e', 15)),
+      tab_stat: url(Art.button(240, 90, '#5ab4ee', 11)), tab_gem: url(Art.button(240, 90, '#5ab4ee', 12)), tab_comp: url(Art.button(240, 90, '#5ab4ee', 13)),
+      tab_rebirth: url(Art.button(240, 90, '#5ab4ee', 14)), tab_mode: url(Art.button(240, 90, '#5ab4ee', 15)),
       panel: url(Art.panel(720, 150)), pill: url(Art.button(220, 60, '#fbf5e6', 6)), bar: url(Art.bar()),
     };
     for (const k of Object.keys(ASSETS.items)) ASSETS.items[k] = I(k, 96);
