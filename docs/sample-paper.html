@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>페이퍼 카툰 샘플 - 크레용 좀비 시티</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1a18; color: #fff; font-family: system-ui, 'Apple SD Gothic Neo', sans-serif; }
+  #wrap { max-width: 480px; margin: 0 auto; }
+  canvas { width: 100%; display: block; }
+  .info { padding: 10px 14px; font-size: 13px; line-height: 1.5; color: #ddd; }
+  .info b { color: #f5c542; }
+  button { margin: 0 14px 10px 0; border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 800; background: #f5c542; color: #2a1d10; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="720" height="620"></canvas>
+  <div class="info">
+    <b>페이퍼 카툰 샘플</b> · 캐릭터와 좀비를 두께 1.5mm의 코팅 종이로 오려 세운 모습이에요.<br>
+    총에 맞으면 종이가 출렁이고, 쓰러질 때는 찢어져서 흩날리며 사라져요. 배경은 종이 판을 여러 겹 세워서 앞쪽일수록 빠르게 흘러가요.
+  </div>
+  <div style="padding:0 14px"><button id="slow">느리게 보기</button><button id="spawn">좀비 더 부르기</button></div>
+</div>
+<script src="lib/phaser.min.js"></script>
+<script src="src/i18n.js"></script>
+<script src="src/assets.js"></script>
+<script src="src/crayon.js"></script>
+<script src="src/art.js"></script>
+<script src="src/rig.js"></script>
+<script>
+// ---------- paper helpers ----------
+const W = 720, H = 620, GROUND = 500;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// Paper grain: a small noise tile multiplied over every cut-out.
+const grain = (() => { const c = mk(128, 128), g = c.getContext('2d'), d = g.createImageData(128, 128);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 225 + Math.random() * 30; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0); return c; })();
+
+// Silhouette of a canvas in one colour.
+function tint(src, color) { const c = mk(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c; }
+
+// Turn a drawing into a coated paper cut-out: white cut margin, 1.5 mm edge (darker side), paper grain.
+function paperCut(art, border = 7, thick = 4) {
+  const pad = border + thick + 4, c = mk(art.width + pad * 2, art.height + pad * 2), g = c.getContext('2d');
+  const white = tint(art, '#fbf8f1'), edge = tint(art, '#b9b0a0');
+  // edge: the cut paper seen from the side, stacked down-right = thickness
+  for (let t = thick; t >= 1; t--) for (let a = 0; a < 16; a++) g.drawImage(edge, pad + Math.cos(a / 16 * 6.283) * border + t * 0.7, pad + Math.sin(a / 16 * 6.283) * border + t);
+  for (let a = 0; a < 24; a++) g.drawImage(white, pad + Math.cos(a / 24 * 6.283) * border, pad + Math.sin(a / 24 * 6.283) * border);
+  g.drawImage(art, pad, pad);
+  const mask = tint(c, '#000');                                   // the cut shape, taken before the grain fills the canvas
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0);   // keep inside the cut
+  return { c, pad };
+}
+// Glossy coating: a soft light band that slides across, clipped to the cut-out.
+function sheen(cut, t) {
+  const c = mk(cut.width, cut.height), g = c.getContext('2d');
+  const x = ((t * 0.25) % 1.6 - 0.3) * c.width;
+  const gr = g.createLinearGradient(x - 60, 0, x + 60, c.height * 0.4);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(cut, 0, 0);
+  return c;
+}
+
+// Flat drawing of a rig in its standing pose (+ weapon), cropped to its bounds.
+function figureArt(id, weaponId) {
+  const R = ArtCache.rig(id), L = RIG_LAYOUT[R.kind], m = R.m, c = mk(260 * m, 260 * m), g = c.getContext('2d');
+  g.translate(c.width / 2, c.height - 20);
+  for (const n of RIG_ORDER) {
+    const pn = n.startsWith('leg') ? 'leg' : n, p = R.v[0].parts[pn], [px, py, r] = L[n];
+    g.save(); g.translate(px * m, py * m); g.rotate(r); g.drawImage(p.c, -p.ax, -p.ay); g.restore();
+    if (n === 'armF' && weaponId) { const w = Art.weapon(Art.weaponKind(weaponId), 501);
+      g.save(); g.translate(px * m + 34 * Math.cos(r), py * m + 34 * Math.sin(r)); g.rotate(r); g.drawImage(w.c, -w.ax, -w.ay); g.restore(); }
+  }
+  // crop
+  const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 10) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const o = mk(x1 - x0 + 1, y1 - y0 + 1); o.getContext('2d').drawImage(c, -x0, -y0);
+  return o;
+}
+
+// ---------- 2.5D paper backdrop: standing card layers ----------
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function layerStrip(kind, w) {
+  const h = kind === 'far' ? 300 : kind === 'mid' ? 340 : 120, art = mk(w, h), g = art.getContext('2d');
+  if (kind === 'far') {           // hills and a skyline far away
+    g.fillStyle = '#9db6a8'; g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 60) g.lineTo(x, 170 + Math.sin(x / 140) * 30 + Math.sin(x / 47) * 10); g.lineTo(w, h); g.fill();
+    for (let x = 10; x < w - 60; x += rnd(55, 80)) { const bh = rnd(70, 150); g.fillStyle = ['#8aa0b4', '#9a9cb8', '#7f98a8'][x % 3 | 0]; g.fillRect(x, h - bh, rnd(40, 60), bh); }
+  } else if (kind === 'mid') {    // town blocks
+    for (let x = 0; x < w - 100; x += rnd(130, 170)) {
+      const bw = rnd(100, 130), bh = rnd(150, 260), col = ['#e07a5f', '#f2cc8f', '#81b29a', '#6d9dc5', '#c98bb9'][Math.random() * 5 | 0];
+      g.fillStyle = col; g.fillRect(x, h - bh, bw, bh);
+      g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x + bw - 14, h - bh, 14, bh);
+      g.fillStyle = '#fff6d8';
+      for (let wy = h - bh + 20; wy < h - 40; wy += 38) for (let wx = x + 14; wx < x + bw - 30; wx += 32) g.fillRect(wx, wy, 18, 22);
+      g.fillStyle = '#5a4636'; g.fillRect(x + bw / 2 - 14, h - 40, 28, 40);
+      if (Math.random() < 0.6) { const lx = x + bw + 14; g.fillStyle = '#3d4a5c'; g.fillRect(lx, h - 170, 8, 170); g.beginPath(); g.arc(lx + 4, h - 176, 13, 0, 7); g.fillStyle = '#ffe9a8'; g.fill(); }
+    }
+  } else {                        // near props: lamp posts, bushes, a mailbox
+    for (let x = 40; x < w - 80; x += rnd(200, 300)) {
+      const k = Math.random();
+      if (k < 0.3) { g.fillStyle = '#f07a2a'; g.beginPath(); g.moveTo(x, h); g.lineTo(x + 18, h - 54); g.lineTo(x + 36, h); g.fill(); g.fillStyle = '#fff4e0'; g.fillRect(x + 10, h - 30, 16, 8); }
+      else if (k < 0.8) { g.fillStyle = '#4f9a5a'; for (const [dx, dy, r] of [[0, 30, 34], [34, 20, 40], [70, 32, 32]]) { g.beginPath(); g.arc(x + dx, h - dy, r, 0, 7); g.fill(); } }
+      else { g.fillStyle = '#d94c4c'; g.fillRect(x, h - 90, 44, 70); g.fillRect(x + 16, h - 20, 12, 20); }
+    }
+  }
+  return paperCut(art, 6, kind === 'near' ? 5 : 3).c;
+}
+const LAYERS = [
+  { strip: layerStrip('far', 1440), speed: 0.15, y: 20, shade: 0.15 },
+  { strip: layerStrip('mid', 1440), speed: 0.45, y: 95, shade: 0.08 },
+  { strip: layerStrip('near', 1440), speed: 1.25, y: 520, shade: 0, front: true },
+];
+
+// Ground: a paper floor in perspective with stripes moving toward the viewer's left.
+function drawGround(scroll) {
+  const top = 430;
+  ctx.fillStyle = '#c9b48f'; ctx.fillRect(0, top, W, H - top);
+  ctx.fillStyle = '#b39d78'; ctx.fillRect(0, top, W, 8);
+  // perspective road lines: far lines move slowly, near lines fast
+  for (let row = 0; row < 6; row++) {
+    const t = row / 5, y = top + 20 + t * t * 160, sp = 0.4 + t * 1.2, size = 20 + t * 70, gap = 60 + t * 160;
+    ctx.fillStyle = `rgba(255,250,235,${0.35 + t * 0.5})`;
+    for (let x = -((scroll * sp) % gap); x < W; x += gap) ctx.fillRect(x, y, size, 3 + t * 6);
+  }
+}
+
+// ---------- actors ----------
+const actors = [], bits = [], bullets = [];
+function makeActor(id, weapon, x, scale, enemy) {
+  const art = figureArt(id, weapon), cut = paperCut(art, 6, 4);
+  return { id, cut: cut.c, x, y: GROUND, scale, enemy, hp: enemy ? 4 : 99, wob: 0, t: Math.random() * 6, cd: Math.random(), dead: false };
+}
+const party = [makeActor('p:soldier', 'guna_m4', 150, 0.62), makeActor('p:nurse', 'gunb_revolver', 95, 0.55), makeActor('p:cook', 'wq_kitchenknife', 205, 0.55)];
+party[1].y = GROUND - 14; party[2].y = GROUND + 12;
+actors.push(...party);
+const ZS = ['z:z1', 'z:z2', 'z:z3', 'z:z4', 'z:z5', 'z:z6', 'z:e1'];
+let zi = 0;
+function spawnZombie() { const id = ZS[zi++ % ZS.length], z = makeActor(id, null, W - 70, id.includes('e') ? 0.72 : 0.62, true); z.y = GROUND + rnd(-14, 14); z.hp = id.includes('e') ? 7 : 4; actors.push(z); }
+
+// Draw an actor: paper standee with a ground shadow, idle sway, and the "wobble" after a hit
+// (vertical slices bend like a sheet of paper flapping).
+function drawActor(a, T) {
+  const c = a.cut, s = a.scale, w = c.width * s, h = c.height * s;
+  ctx.save();
+  ctx.fillStyle = 'rgba(40,25,10,0.25)'; ctx.beginPath(); ctx.ellipse(a.x + 8, a.y + 2, w * 0.42, 9, 0, 0, 7); ctx.fill();
+  ctx.translate(a.x, a.y);
+  const sway = Math.sin(T * 2.2 + a.t) * 0.025;
+  ctx.rotate(sway);
+  if (a.enemy) ctx.scale(1, 1);
+  const SL = 24, sw = c.width / SL;
+  for (let i = 0; i < SL; i++) {
+    const u = i / SL, amp = a.wob * 14 * Math.sin(u * Math.PI);           // edges stay, middle flaps
+    const dy = Math.sin(T * 28 + u * 9) * amp, skew = Math.cos(T * 28 + u * 9) * a.wob * 0.18;
+    const shade = 1 - Math.max(0, skew) * 1.6;
+    ctx.save(); ctx.filter = shade < 1 ? `brightness(${shade})` : 'none';
+    ctx.drawImage(c, i * sw, 0, sw + 1, c.height, -w / 2 + i * sw * s, -h + dy, sw * s + 1, h);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 0.9; ctx.drawImage(sheen(c, T + a.t), -w / 2, -h, w, h);
+  ctx.restore();
+}
+
+// Tear the cut-out into jagged pieces that flutter, flip and fade away.
+function tearApart(a) {
+  const c = a.cut, s = a.scale, cols = 3, rows = 4, pw = c.width / cols, ph = c.height / rows;
+  const jag = (n, len) => Array.from({ length: n + 1 }, (_, i) => [i / n * len, rnd(-9, 9)]);
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    const p = mk(pw + 24, ph + 24), g = p.getContext('2d');
+    // jagged clip: a rectangle with torn (zig-zag) edges
+    g.beginPath(); const x0 = 12, y0 = 12;
+    jag(6, pw).forEach(([x, j], i) => i ? g.lineTo(x0 + x, y0 + j) : g.moveTo(x0 + x, y0 + j));
+    jag(6, ph).forEach(([y, j]) => g.lineTo(x0 + pw + j, y0 + y));
+    jag(6, pw).reverse().forEach(([x, j]) => g.lineTo(x0 + x, y0 + ph + j));
+    jag(6, ph).reverse().forEach(([y, j]) => g.lineTo(x0 + j, y0 + y));
+    g.closePath(); g.clip(); g.drawImage(c, -q * pw + x0, -r * ph + y0);
+    // torn edge: a thin white fibrous rim
+    g.strokeStyle = 'rgba(255,253,245,0.9)'; g.lineWidth = 3; g.stroke();
+    const cx = a.x + (-c.width / 2 + (q + 0.5) * pw) * s, cy = a.y + (-c.height + (r + 0.5) * ph) * s;
+    bits.push({ img: p, x: cx, y: cy, s, vx: rnd(-40, 160), vy: rnd(-260, -60), rot: rnd(-0.3, 0.3), vr: rnd(-5, 5), flip: rnd(0, 6), vf: rnd(5, 11), life: 1.6 + Math.random() * 0.6, max: 2.2 });
+  }
+}
+// Small paper chips when a bullet hits.
+function chips(x, y) { for (let i = 0; i < 5; i++) { const p = mk(10, 8), g = p.getContext('2d'); g.fillStyle = ['#fbf8f1', '#7fb069', '#e9e2d0'][i % 3]; g.beginPath(); g.moveTo(0, rnd(0, 3)); g.lineTo(10, 0); g.lineTo(rnd(6, 10), 8); g.lineTo(0, 7); g.fill();
+  bits.push({ img: p, x, y, s: 1, vx: rnd(20, 200), vy: rnd(-220, -40), rot: 0, vr: rnd(-12, 12), flip: 0, vf: rnd(8, 16), life: 0.8, max: 0.8 }); } }
+
+// ---------- loop ----------
+let last = performance.now(), T = 0, scroll = 0, spawnT = 0, slow = 1;
+document.getElementById('slow').onclick = e => { slow = slow === 1 ? 0.3 : 1; e.target.textContent = slow === 1 ? '느리게 보기' : '보통 속도'; };
+document.getElementById('spawn').onclick = () => { spawnZombie(); spawnZombie(); };
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000) * slow; last = now; T += dt;
+  const foes = actors.filter(a => a.enemy && !a.dead);
+  const fighting = foes.some(z => z.x < 300);
+  if (!fighting) scroll += 90 * dt;
+  spawnT -= dt; if (spawnT <= 0 && foes.length < 4) { spawnZombie(); spawnT = 1.6; }
+
+  for (const z of foes) { if (z.x > 255) z.x -= 50 * dt; }
+  for (const p of party) {
+    p.cd -= dt; const tgt = foes.sort((a, b) => a.x - b.x)[0];
+    if (tgt && p.cd <= 0) { p.cd = 0.55 + Math.random() * 0.3; bullets.push({ x: p.x + 40, y: p.y - 60 * p.scale * 1.4, tx: tgt.x - 10, ty: tgt.y - tgt.cut.height * tgt.scale * 0.55, t: 0, tgt }); }
+  }
+  for (const b of bullets) { b.t += dt * 5; if (b.t >= 1 && !b.done) { b.done = true; const z = b.tgt; if (z.dead) continue;
+    z.wob = 1; z.hp--; chips(b.tx, b.ty); z.x += 6;
+    if (z.hp <= 0) { z.dead = true; tearApart(z); } } }
+  for (const a of actors) a.wob = Math.max(0, a.wob - dt * 1.6);
+  for (const p of bits) { p.vy += 380 * dt; p.vx *= 0.99; p.vy *= 0.985; p.x += (p.vx - (fighting ? 0 : 90 * 1.25)) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.flip += p.vf * dt; p.life -= dt; if (p.y > GROUND + 20) { p.y = GROUND + 20; p.vy *= -0.2; p.vx *= 0.6; } }
+  for (let i = bits.length - 1; i >= 0; i--) if (bits[i].life <= 0) bits.splice(i, 1);
+  for (let i = bullets.length - 1; i >= 0; i--) if (bullets[i].done) bullets.splice(i, 1);
+  for (let i = actors.length - 1; i >= 0; i--) if (actors[i].dead) actors.splice(i, 1);
+
+  // --- draw ---
+  const sky = ctx.createLinearGradient(0, 0, 0, 430); sky.addColorStop(0, '#f6d7a7'); sky.addColorStop(1, '#f3e7c9');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, W, 430); ctx.restore();
+  // paper sun on a stick
+  ctx.fillStyle = '#fbf8f1'; ctx.beginPath(); ctx.arc(560, 95, 52, 0, 7); ctx.fill(); ctx.fillStyle = '#f2a541'; ctx.beginPath(); ctx.arc(560, 95, 44, 0, 7); ctx.fill();
+  for (const L of LAYERS.filter(l => !l.front)) drawLayer(L);
+  drawGround(scroll);
+  const list = actors.slice().sort((a, b) => a.y - b.y);
+  for (const a of list) drawActor(a, T);
+  for (const b of bullets) { const k = Math.min(1, b.t), x = b.x + (b.tx - b.x) * k, y = b.y + (b.ty - b.y) * k;
+    ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 18, y); ctx.lineTo(x, y); ctx.stroke(); }
+  for (const p of bits) {
+    ctx.save(); ctx.globalAlpha = Math.min(1, p.life / 0.6); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    const fx = Math.cos(p.flip);                       // paper turning over in the air
+    ctx.scale(fx * p.s, p.s); if (fx < 0) ctx.filter = 'brightness(0.8)';
+    ctx.drawImage(p.img, -p.img.width / 2, -p.img.height / 2); ctx.restore();
+  }
+  for (const L of LAYERS.filter(l => l.front)) drawLayer(L);
+  requestAnimationFrame(frame);
+}
+// A card layer: tiles across, with a soft shadow cast on whatever is behind it.
+function drawLayer(L) {
+  const s = L.strip, x = -((scroll * L.speed) % s.width);
+  for (let k = 0; k < 2; k++) {
+    ctx.save(); ctx.globalAlpha = 0.25; ctx.filter = 'brightness(0) blur(4px)'; ctx.drawImage(s, x + k * s.width + 10, L.y + 6); ctx.restore();
+    ctx.drawImage(s, x + k * s.width, L.y);
+    if (L.shade) { ctx.save(); ctx.globalAlpha = L.shade; ctx.globalCompositeOperation = 'source-atop'; ctx.restore(); }
+  }
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
