@@ -137,7 +137,8 @@ window.UI = {
       const gMax = own.grade >= BAL.grades.length - 1, sc = BAL.compGradeCost[own.grade];
       out += this.row(
         `${img(P[c.skin], 'portrait')}<div class="info"><b>${c.name}</b> <span class="lv">${c.job} Lv.${own.lv}</span> ${this.gradeTag(own.grade)}
-         <div class="val">${c.melee ? L('근접', 'Melee') : L('원거리', 'Ranged')} · ${L('공격력', 'Attack')} ${fmtNum(cs.atk)} · ${cs.aspd}${L('/초', '/s')}</div>
+         <div class="val">${c.healer ? L(`힐러 · 10초마다 ${cs.heal}% 회복`, `Healer · heals ${cs.heal}% every 10s`) + (cs.aoe ? L(` · 광역 ${cs.aoe}%`, ` · party ${cs.aoe}%`) : '')
+           : `${c.melee ? L('근접', 'Melee') : L('원거리', 'Ranged')} · ${L('공격력', 'Attack')} ${fmtNum(cs.atk)} · ${cs.aspd}${L('/초', '/s')}`} · ${L('체력', 'HP')} ${fmtNum(cs.hp)}</div>
          <div class="val small">${L('조각', 'Shards')} ${own.shards}${gMax ? '' : ' / ' + sc}</div></div>`,
         this.btn('compLv', c.id, ASSETS.ui.gold, fmtNum(lc), S.gold >= lc) +
         this.btn('compGrade', c.id, null, gMax ? L('최고', 'Top') : L('등급업', 'Grade up'), !gMax && own.shards >= sc));

@@ -118,7 +118,8 @@ function wbFight(payGem) {
 // ---------- tower ----------
 // Floor f is the chapter-f boss made 1.5x stronger. Win if the party kills it before dying or before 30 s.
 function towerEnemy(f) {
-  return { hp: BAL.zombieHp(f, 10) * BAL.bossMul.hp * 1.5, atk: BAL.zombieAtk(f, 10) * BAL.bossMul.atk * 1.5 };
+  const t = BAL.zTough(f, 10);   // tower keeps its old difficulty (the new zombie toughness is not applied here)
+  return { hp: BAL.zombieHp(f, 10) / t * Math.pow(12, BAL.K) * 1.5, atk: BAL.zombieAtk(f, 10) / Math.max(1, t / 2) * BAL.bossMul.atk * 1.5 };
 }
 // Highest floor the party could clear right now (used to place tower rivals fairly).
 function towerReach() {

@@ -2,7 +2,7 @@
 const STOP = { normal: 42, elite: 46, boss: 66 };
 const W = 720, H = 620, GROUND = 470, HERO_X = 100;
 const BACK_SLOTS = [{ x: 76, y: -14 }, { x: 54, y: 13 }, { x: 34, y: -16 }, { x: 16, y: 15 }];
-const FRONT_SLOTS = [{ x: 133, y: -12 }, { x: 145, y: 14 }];
+const TANK_SLOT = { x: 150, y: 10 }, FRONT_SLOTS = [{ x: 128, y: -12 }];   // the tank stands in front of everyone
 
 class Battle extends Phaser.Scene {
   constructor() { super('battle'); }
@@ -128,16 +128,53 @@ class Battle extends Phaser.Scene {
     for (const c of BAL.companions) {
       if (!S.comp[c.id]) continue;
       const exists = this.party.find(p => p.compId === c.id);
-      const slot = c.melee ? FRONT_SLOTS[front++ % FRONT_SLOTS.length] : BACK_SLOTS[back++ % BACK_SLOTS.length];
+      const slot = c.tank ? TANK_SLOT : c.melee ? FRONT_SLOTS[front++ % FRONT_SLOTS.length] : BACK_SLOTS[back++ % BACK_SLOTS.length];
       if (exists) continue;
       const s = this.makeSurvivor(c.skin, c.weapon, slot.x, GROUND + slot.y, 1.45);
       s.compId = c.id;
-      s.melee = c.melee;
+      s.melee = c.melee; s.healer = !!c.healer; s.healT = 3;
+      if (c.bigWeapon && s.wImg) s.wImg.setScale(c.bigWeapon);   // the big fire axe
+      const cs = compStats(c.id); s.hpMax = s.hp = cs.hp;
+      s.bar = this.makeBar(slot.x, GROUND + slot.y - 72, c.healer ? 0x7dff7a : 0x7cf7ff); s.bar.back.setDisplaySize(42, 7); s.bar.fill.setDisplaySize(42, 7).setX(slot.x - 21);
+      s.bar.set = function (q) { this.fill.displayWidth = 42 * Math.max(0, q); };
       this.party.push(s);
       this.floatText(slot.x, GROUND - 80, c.name + L(' 합류!', ' joined!'), '#7cf7ff', true);
     }
   }
-  frontX() { return Math.max(...this.party.map(p => p.x)); }
+  // The front line: the furthest-forward member still standing (zombies stop there and hit that one).
+  frontMember() { return this.party.filter(p => !p.down && !p.dead).sort((a, b) => b.x - a.x)[0] || this.hero; }
+  frontX() { return this.frontMember().x; }
+  // A companion knocked out: lies down until the next stage.
+  compDown(p) {
+    p.down = true; p.hp = 0; this.survAnim(p, 'die', false);
+    this.tweens.add({ targets: p, alpha: 0.45, duration: 400 });
+    this.floatText(p.x, GROUND - 80, L('쓰러짐!', 'Down!'), '#ff8888');
+  }
+  // Every stage starts with the whole party on its feet at full HP.
+  reviveParty() {
+    for (const p of this.party) {
+      if (p.isHero) continue;
+      const cs = compStats(p.compId); p.hpMax = p.hp = cs.hp;
+      if (p.down) { p.down = false; p.alpha = 1; this.survAnim(p, 'stand', true); }
+    }
+  }
+  // Healer: every 10 s heals the most hurt member by heal%, and the whole party by aoe% from grade 1.
+  healTick(p, dt) {
+    p.healT -= dt;
+    if (p.healT > 0) return;
+    const up = this.party.filter(m => !m.down && !m.dead && m.hpMax);
+    const hurt = up.filter(m => m.hp < m.hpMax).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
+    if (!hurt) { p.healT = 0.5; return; }
+    const cs = compStats(p.compId);
+    p.healT = 10;
+    this.survAnim(p, 'attack', false);
+    const give = (m, pct) => { const n = Math.min(m.hpMax - m.hp, m.hpMax * pct / 100); if (n <= 0) return; m.hp += n; this.floatText(m.x, GROUND - 100, '+' + fmtNum(n), '#7dff7a'); m.flashT = 0; };
+    give(hurt, cs.heal);
+    if (cs.aoe) for (const m of up) give(m, cs.aoe);
+    const ring = this.add.circle(hurt.x, GROUND - 40, 20, 0x7dff7a, 0.35).setDepth(1400);
+    this.tweens.add({ targets: ring, scale: cs.aoe ? 6 : 2.5, alpha: 0, duration: 500, onComplete: () => ring.destroy() });
+    Sound.play('upgrade');
+  }
 
   makeBar(x, y, color) {
     const back = this.add.image(x, y, 'bar').setDisplaySize(70, 10).setTint(0x222222).setDepth(2000);
@@ -161,6 +198,7 @@ class Battle extends Phaser.Scene {
       this.floatText(W / 2, 150, `${icon} ${L(th.ko, th.en)}`, '#ffffff', true);
     }
     this.hero.hpMax = st.hp; this.hero.hp = st.hp;
+    this.reviveParty();
     if (this.isBoss()) { this.spawnZombie('boss'); Sound.play('boss'); this.cameras.main.shake(400, 0.006); }
     Sound.setSong(this.isBoss() ? 'boss' : 'normal');
     UI.refresh();
@@ -248,10 +286,11 @@ class Battle extends Phaser.Scene {
         if (z.atkTimer <= 0 && !h.dead) {
           z.atkTimer = 1.2;
           z.play(z.anims_.attack, false); z.addAnimation(0, z.anims_.stand, true, 0);
-          h.hp -= z.atk;
-          this.floatText(HERO_X, GROUND - 90, '-' + fmtNum(z.atk), '#ff6666');
-          h.flashT = 0.06; Sound.play('hurt');
-          if (h.hp <= 0) this.heroDown();
+          const t = this.frontMember();   // the one in front takes the hit (the tank, if standing)
+          t.hp -= z.atk;
+          this.floatText(t.x, GROUND - 90, '-' + fmtNum(z.atk), '#ff6666');
+          t.flashT = 0.06; Sound.play('hurt');
+          if (t.hp <= 0) { if (t.isHero) this.heroDown(); else this.compDown(t); }
         }
       }
       z.bar.move(z.x, z.y - z.barY);
@@ -262,6 +301,7 @@ class Battle extends Phaser.Scene {
     const moving = !h.dead && !alive.some(z => z.reached);
     if (moving) this.BG_LAYERS.forEach(([, v], i) => { this.bgL[i].tilePositionX += 60 * v * dt; });
     for (const p of this.party) {
+      if (p.down) continue;
       const k = p.st.kind;
       if (moving && k === 'stand') this.survAnim(p, 'walk', true);
       else if (!moving && k === 'walk') this.survAnim(p, 'stand', true);
@@ -270,6 +310,8 @@ class Battle extends Phaser.Scene {
     // Party attacks. Gunners hit the closest zombie on screen; melee only hits zombies at the front line.
     if (!h.dead) {
       for (const p of this.party) {
+        if (p.down) continue;
+        if (p.healer) { this.healTick(p, dt); continue; }   // the healer never attacks
         p.atkTimer -= dt;
         if (p.atkTimer > 0) continue;
         const pool = alive.filter(z => !z.dead && z.x < W + 30 && (!p.melee || z.reached || z.x < p.x + 80));
@@ -282,9 +324,13 @@ class Battle extends Phaser.Scene {
         Sound.gun(p.wk);
         const c = rollCrit(st);
         this.hit(target, atk * c.mul, c.level, p.isHero);
+        // Shotgun pellets: the same shot also hits the next zombies in line.
+        const pel = !p.isHero && compDef(p.compId).pellets;
+        if (pel) pool.filter(z => z !== target && !z.dead).slice(0, pel - 1).forEach(z => this.hit(z, atk * c.mul, c.level, false));
       }
     }
     h.bar.set(h.hp / h.hpMax);
+    for (const p of this.party) if (p.bar) p.bar.set(p.hp / p.hpMax);
 
     // Boss timer.
     if (this.isBoss() && !h.dead) {

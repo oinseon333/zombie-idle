@@ -7,8 +7,11 @@ window.BAL = {
   stagesPerChapter: 10,
   killsPerStage: 6,
   bossTime: 30,
-  zombieHp: (ch, st) => 20 * BAL.M * Math.pow(1.55, BAL.KZ * (ch - 1)) * Math.pow(1.08, BAL.KZ * (st - 1)),
-  zombieAtk: (ch, st) => 4 * BAL.M * Math.pow(1.42, BAL.KZ * (ch - 1)) * Math.pow(1.05, BAL.KZ * (st - 1)),
+  // Toughness: zombies are made sturdy enough to reach the party (so HP, melee and the healer matter).
+  // Chapter 1 eases in over its stages, chapter 2 is in between, from chapter 3 on the full value.
+  zTough: (ch, st) => ch >= 3 ? 300 : ch === 2 ? 72 : Math.pow(17, (st - 1) / 9),
+  zombieHp: (ch, st) => 20 * BAL.M * Math.pow(1.55, BAL.KZ * (ch - 1)) * Math.pow(1.08, BAL.KZ * (st - 1)) * BAL.zTough(ch, st),
+  zombieAtk: (ch, st) => 4 * BAL.M * Math.pow(1.42, BAL.KZ * (ch - 1)) * Math.pow(1.05, BAL.KZ * (st - 1)) * Math.max(1, BAL.zTough(ch, st) / 2),
   zombieGold: (ch, st) => Math.ceil(3 * BAL.M * Math.pow(1.5, BAL.K * (ch - 1)) * Math.pow(1.06, BAL.K * (st - 1))),
   bossMul: { hp: 12, atk: 2.5, gold: 10 },
   eliteMul: { hp: 3, atk: 1.5, gold: 3 },
@@ -117,12 +120,12 @@ window.BAL = {
   statNames: { atk: '공격력', hp: '체력', gold: '골드', crit: '치명타 피해', idle: '방치 보상' },
 
   companions: [
-    { id: 'nurse',  name: '하나',   job: '간호사', skin: 'nurse',       weapon: 'gunb_revolver',   melee: false, ratio: 0.35, aspd: 0.9, chapter: 3,  line: '다친 사람은 제가 맡을게요. 같이 가요!' },
-    { id: 'cook',   name: '박주방', job: '요리사', skin: 'cook',        weapon: 'wq_kitchenknife', melee: true,  ratio: 0.45, aspd: 1.2, chapter: 6,  line: '식칼 하나면 충분하지. 앞장서겠어.' },
-    { id: 'police', name: '강보안', job: '경찰',   skin: 'police',      weapon: 'guna_shotgun',    melee: false, ratio: 0.6,  aspd: 0.7, chapter: 10, line: '경찰서는 끝났어. 이제 너희를 지킨다.' },
-    { id: 'strong', name: '마동철', job: '헬스관장', skin: 'strongblack', weapon: 'wq_fireaxe',    melee: true,  ratio: 0.8,  aspd: 0.8, chapter: 15, line: '근육은 배신하지 않는다. 좀비도 못 이겨.' },
-    { id: 'hunter', name: '최노인', job: '사냥꾼', skin: 'man5',        weapon: 'guna_snipe',      melee: false, ratio: 1.4,  aspd: 0.4, chapter: 20, line: '사냥이라면 평생 해 왔지. 한 발이면 돼.' },
-    { id: 'red',    name: '레드',   job: '용병',   skin: 'woman5',      weapon: 'guna_mg',         melee: false, ratio: 0.5,  aspd: 2.2, chapter: 30, line: '보수는 나중에. 일단 쓸어버리자.' },
+    { id: 'nurse',  name: '하나',   job: '간호사', skin: 'nurse',       weapon: '',                melee: false, healer: true, ratio: 0.35, aspd: 0.9, chapter: 3,  line: '다친 사람은 제가 맡을게요. 같이 가요!' },
+    { id: 'cook',   name: '박주방', job: '요리사', skin: 'cook',        weapon: 'wq_kitchenknife', melee: true,  tank: true, ratio: 0.2, aspd: 1.2, chapter: 6,  line: '식칼 하나면 충분하지. 앞장서겠어.' },
+    { id: 'police', name: '강보안', job: '경찰',   skin: 'police',      weapon: 'guna_shotgun',    melee: false, pellets: 3, ratio: 0.5, aspd: 0.5, chapter: 10, line: '경찰서는 끝났어. 이제 너희를 지킨다.' },
+    { id: 'strong', name: '마동철', job: '헬스관장', skin: 'strongblack', weapon: 'wq_fireaxe',    melee: true,  bigWeapon: 1.6, ratio: 1.3, aspd: 0.8, chapter: 15, line: '근육은 배신하지 않는다. 좀비도 못 이겨.' },
+    { id: 'hunter', name: '최노인', job: '사냥꾼', skin: 'man5',        weapon: 'guna_snipe',      melee: false, ratio: 5,   aspd: 0.25, chapter: 20, line: '사냥이라면 평생 해 왔지. 한 발이면 돼.' },
+    { id: 'red',    name: '레드',   job: '용병',   skin: 'woman5',      weapon: 'guna_mg',         melee: false, ratio: 0.15, aspd: 4, chapter: 30, line: '보수는 나중에. 일단 쓸어버리자.' },
   ],
 };
 
@@ -140,6 +143,7 @@ window.BAL = {
   }
   BAL.set2.costJump = P(BAL.set2.costJump, K);
   for (const m of [BAL.bossMul, BAL.eliteMul]) for (const k in m) m[k] = P(m[k], K);
+  BAL.bossMul.hp = 4; BAL.eliteMul.hp = 2.5;   // zombies are tough now, so bosses and elites need a smaller extra
   for (const g of BAL.grades) g.mul = +P(g.mul, K).toFixed(2);
   for (const j of Object.values(BAL.jobs)) { j.atk = +P(j.atk, K).toFixed(2); j.hp = +P(j.hp, K).toFixed(2); }
   BAL.levelStep = P(BAL.levelStep, K);

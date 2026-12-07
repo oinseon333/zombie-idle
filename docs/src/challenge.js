@@ -124,6 +124,12 @@ class Challenge extends Phaser.Scene {
 
     // My party attacks.
     for (const p of this.party) {
+      const cd = !p.isHero && compDef(p.compId);
+      if (cd && cd.healer) {   // the healer heals the team instead of attacking
+        p.healT = (p.healT ?? 3) - dt;
+        if (p.healT <= 0 && this.hp < this.hpMax) { const cs = compStats(p.compId); p.healT = 10; this.hp = Math.min(this.hpMax, this.hp + this.hpMax * (cs.heal + cs.aoe) / 100); this.survAnim(p, 'attack', false); }
+        continue;
+      }
       p.atkTimer -= dt;
       if (p.atkTimer > 0) continue;
       let atk, aspd;
