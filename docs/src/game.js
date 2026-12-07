@@ -1,4 +1,7 @@
 // Battle scene: the party on the left auto-attacks zombies walking in from the right.
+// HP bar colours: the stronger, the deeper the colour.
+const BAR_COL = { hero: 0x2bd94f, nurse: 0xffb3d1, cook: 0x8fd3ff, police: 0x3d8bfd, strong: 0xff9a2e, hunter: 0xa855f7, red: 0xd92b4b,
+  normal: 0xffd95a, elite: 0xff7a1a, boss: 0xc8102e };
 const STOP = { normal: 42, elite: 46, boss: 66 };
 const W = 720, H = 620, GROUND = 470, HERO_X = 100;
 const BACK_SLOTS = [{ x: 76, y: -14 }, { x: 54, y: 13 }, { x: 34, y: -16 }, { x: 16, y: 15 }];
@@ -24,7 +27,7 @@ class Battle extends Phaser.Scene {
     this.hero = this.makeSurvivor(ASSETS.heroSkin, jobDef().weapon, HERO_X, GROUND, 1.6);
     this.hero.isHero = true;
     this.hero.melee = jobDef().melee;
-    this.hero.bar = this.makeBar(HERO_X, GROUND - this.hero.headTop() + 2, 0x4cff6a);   // just above the head
+    this.hero.bar = this.makeBar(HERO_X, GROUND - this.hero.headTop() + 2, BAR_COL.hero);   // just above the head
     this.party.push(this.hero);
     this.syncCompanions();
     this.spawnTimer = 0;
@@ -135,7 +138,7 @@ class Battle extends Phaser.Scene {
       s.melee = c.melee; s.healer = !!c.healer; s.healT = 3;
       if (c.bigWeapon && s.wImg) s.wImg.setScale(c.bigWeapon);   // the big fire axe
       const cs = compStats(c.id); s.hpMax = s.hp = cs.hp;
-      s.bar = this.makeBar(slot.x, GROUND + slot.y - s.headTop() + 2, c.healer ? 0x7dff7a : 0x7cf7ff); s.bar.back.setDisplaySize(42, 7); s.bar.fill.setDisplaySize(42, 7).setX(slot.x - 21);
+      s.bar = this.makeBar(slot.x, GROUND + slot.y - s.headTop() + 2, BAR_COL[c.id] || 0x7cf7ff); s.bar.back.setDisplaySize(42, 7); s.bar.fill.setDisplaySize(42, 7).setX(slot.x - 21);
       s.bar.set = function (q) { this.fill.displayWidth = 42 * Math.max(0, q); };
       this.party.push(s);
       this.floatText(slot.x, GROUND - 80, c.name + L(' 합류!', ' joined!'), '#7cf7ff', true);
@@ -222,7 +225,7 @@ class Battle extends Phaser.Scene {
     z.gold = BAL.zombieGold(ch, stg) * mul.gold;
     z.atkTimer = 0; z.dead = false; z.reached = false;
     z.barY = z.headTop() - 2;   // HP bar sits just above the head
-    z.bar = this.makeBar(z.x, y - z.barY, type === 'boss' ? 0xff3355 : 0xff8844);
+    z.bar = this.makeBar(z.x, y - z.barY, BAR_COL[type]);
     this.zombies.push(z);
     this.spawned++;
   }
