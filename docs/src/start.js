@@ -17,19 +17,23 @@ window.Start = {
   },
 
   scene() {
-    const c = Crayon.canvas(720, 1000), ctx = c.getContext('2d');
+    const c = Crayon.canvas(720, 1350), ctx = c.getContext('2d');
     const bg = Art.background('plaza', 720, 620, 23);
-    ctx.fillStyle = '#2b2622'; ctx.fillRect(0, 0, 720, 1000);
-    ctx.drawImage(bg, 0, 160, 720, 620);
-    ctx.fillStyle = '#5b5248'; ctx.fillRect(0, 780, 720, 220);   // street continues down
+    ctx.fillStyle = '#2b2622'; ctx.fillRect(0, 0, 720, 1350);   // tall like a phone screen, so it is not stretched
+    ctx.drawImage(bg, 0, 280, 720, 620);
+    ctx.fillStyle = '#5b5248'; ctx.fillRect(0, 900, 720, 450);   // street continues down
     Crayon.setSeed(77);
-    for (let i = 0; i < 9; i++) Crayon.line(ctx, [[i * 90 + 10, 860], [i * 90 + 60, 860]], '#e9dfc8', 6, false);
-    this.figure(ctx, 'p:' + ASSETS.heroSkin, 220, 760, 1.6, false, 'guna_m4');
-    this.figure(ctx, 'z:z1', 520, 770, 1.7, false);
-    this.figure(ctx, 'z:z3', 650, 720, 1.2, false);
+    for (let i = 0; i < 9; i++) Crayon.line(ctx, [[i * 90 + 10, 980], [i * 90 + 60, 980]], '#e9dfc8', 6, false);
+    // Everyone at in-game size: the hero and all companions on the left, every zombie, elite and boss on the right.
+    const F = [['p:' + ASSETS.heroSkin, 176, 826, 0.58, 'guna_m4'],
+      ...BAL.companions.map((c, i) => ['p:' + c.skin, [141, 221, 114, 238, 86, 60][i], [810, 814, 838, 840, 806, 832][i], 0.52, c.weapon]),
+      ['z:b1', 455, 772, 0.38], ['z:b2', 565, 766, 0.38], ['z:b3', 670, 774, 0.38],
+      ['z:e1', 405, 796, 0.66], ['z:e2', 515, 792, 0.66], ['z:e3', 620, 798, 0.66],
+      ...['z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8'].map((z, i) => ['z:' + z, 345 + i * 46, i % 2 ? 844 : 820, 0.58])];
+    F.sort((a, b) => a[2] - b[2]).forEach(([id, x, y, sc, w]) => this.figure(ctx, id, x, y, sc, false, w));
     // Title: two crayon lines with a thick dark outline.
-    Crayon.text(ctx, '크레용', 360, 110, 78, '#f5c542', { align: 'center', stroke: '#2a1d10' });
-    Crayon.text(ctx, '좀비 시티', 360, 205, 96, '#8fd45a', { align: 'center', stroke: '#2a1d10' });
+    Crayon.text(ctx, '크레용', 360, 130, 78, '#f5c542', { align: 'center', stroke: '#2a1d10' });
+    Crayon.text(ctx, '좀비 시티', 360, 235, 96, '#8fd45a', { align: 'center', stroke: '#2a1d10' });
     return c.toDataURL();
   },
 
