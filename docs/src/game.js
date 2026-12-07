@@ -12,8 +12,8 @@ function partySpot(id) {
   const ids = PARTY_ORDER.filter(k => k === 'hero' || S.comp[k]), n = ids.indexOf(id), i = n - ids.indexOf('hero');
   const y = GROUND + PARTY_ROWS[n];
   const nudge = PARTY_NUDGE[id] || 0;   // a little down-left for a few members
-  const dx = id === 'hero' ? 12 : 0;   // hero: a touch further left
-  return { x: HERO_X - i * PARTY_STEP - nudge - dx, y: y + nudge, scale: PARTY_SIZE[id], depth: y + nudge };   // lower on screen = drawn in front
+  const dx = id === 'hero' ? 12 : 0, dy = id === 'strong' ? 10 : 0;   // hero a touch left, firefighter a touch lower
+  return { x: HERO_X - i * PARTY_STEP - nudge - dx, y: y + nudge + dy, scale: PARTY_SIZE[id], depth: y + nudge + dy };   // lower on screen = drawn in front
 }
 const STOP = { normal: 42, elite: 46, boss: 66 };
 const W = 720, H = 620, GROUND = 470, HERO_X = 172;
