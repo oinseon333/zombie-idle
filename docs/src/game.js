@@ -436,12 +436,13 @@ class Battle extends Phaser.Scene {
     const style = [null,
       { color: '#ff4040', label: L('치명타 ', 'CRIT ') },
       { color: '#ff8a1e', label: L('슈퍼 ', 'SUPER ') },
-      { color: '#22308f', label: L('울트라 ', 'ULTRA '), stroke: '#ffffff' }][level];
+      { color: '#a64dff', label: L('울트라 ', 'ULTRA ') }][level];
     // Same size for all; crit texts still on screen stack upward, one line each.
     this.critStack = (this.critStack || []).filter(t => t.active);
     const n = this.critStack.length;
     x = Phaser.Math.Clamp(x, 130, W - 130);
-    const t = this.add.text(x, y - n * 36, style.label + fmtNum(dmg), { fontFamily: 'sans-serif', fontSize: '28px', fontStyle: '900', color: style.color, stroke: style.stroke || '#000', strokeThickness: 5 }).setOrigin(0.5).setDepth(3000 + n).setScale(0.5);
+    const t = this.add.text(x, y - n * 36, style.label + fmtNum(dmg), { fontFamily: "'Arial Black', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif", fontSize: '30px', fontStyle: 'bold', color: style.color, stroke: '#000', strokeThickness: 8 }).setOrigin(0.5).setDepth(3000 + n).setScale(0.5);
+    t.setShadow(2, 3, 'rgba(0,0,0,0.6)', 0, true, true);
     this.critStack.push(t);
     this.tweens.add({ targets: t, scale: 1, duration: 120, ease: 'Back.Out' });
     this.tweens.add({ targets: t, y: t.y - 40, alpha: 0, delay: 500, duration: 600, onComplete: () => t.destroy() });
