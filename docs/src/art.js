@@ -297,6 +297,19 @@ window.Art = (() => {
     if (night) { g.fillStyle = 'rgba(20,20,60,0.18)'; g.fillRect(0, 0, w, h); }
     return c;
   }
+  // Background that tiles left-right: a telephone pole is drawn over the seam so the join is hidden.
+  function loopBackground(loc) {
+    const c = background(loc), g = c.getContext('2d'), w = c.width;
+    const pole = C.canvas(44, 470), pg = pole.getContext('2d');
+    C.setSeed(4242);
+    C.shape(pg, C.rect(14, 30, 16, 420, 2, 1.5), '#7a5a3e', { lw: 3 });
+    C.shape(pg, C.rect(2, 52, 40, 9, 2, 1), '#6a4a30', { lw: 2.5 });
+    C.shape(pg, C.rect(6, 82, 32, 7, 2, 1), '#6a4a30', { lw: 2.5 });
+    C.fill(pg, C.rect(16, 32, 5, 416, 0, 1), 'rgba(30,15,40,0.4)', { base: 0.4, grain: 0.8 });
+    for (const x of [-22, w - 22]) g.drawImage(pole, x, 0);
+    g.fillStyle = 'rgba(15,10,20,0.35)'; g.beginPath(); g.ellipse(0, 446, 26, 6, 0, 0, 7); g.ellipse(w, 446, 26, 6, 0, 0, 7); g.fill();
+    return c;
+  }
   function landmark(g, mark, night) {
     const lit = night ? '#f6e7a8' : '#2e2a33';
     if (mark === 'apartment') {
@@ -449,5 +462,5 @@ window.Art = (() => {
     return c;
   }
 
-  return { person, zombie, weapon, weaponKind, MUZZLE, background, button, panel, bar, shadow, flash, splat, portrait, icon, ICONS, PEOPLE, ZOMBIES, LOCS };
+  return { person, zombie, weapon, weaponKind, MUZZLE, background, loopBackground, button, panel, bar, shadow, flash, splat, portrait, icon, ICONS, PEOPLE, ZOMBIES, LOCS };
 })();

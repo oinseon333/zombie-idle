@@ -9,6 +9,7 @@ function defaultState() {
     chapter: 1, stage: 1, kills: 0,
     bestChapter: 1,             // best chapter of this run
     allTimeBest: 1,
+    speed: 1,
     hlv: 1, xp: 0, bestLv: 1,   // hero level (reset by rebirth), best level ever
     farming: false,
     lv,                         // gold track levels (start at Lv.1, reset by rebirth)

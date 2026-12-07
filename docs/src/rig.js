@@ -90,7 +90,7 @@ class Rig extends Phaser.GameObjects.Container {
 
   preUpdate(time, delta) {
     if (!this.active) return;
-    const dt = (window.HITSTOP > 0 ? 0 : delta / 1000) * this.timeScale;
+    const dt = (window.HITSTOP > 0 ? 0 : delta / 1000) * this.timeScale * (this.scene.gspeed || 1);
     this.clock += dt; this.st.t += dt;
     const st = this.st, s = st.t, T = this.clock, person = this.kind === 'person', m = this.m;
     const dur = { attack: person ? (this.melee ? 0.32 : 0.26) : 0.42, hit: 0.24 }[st.kind];

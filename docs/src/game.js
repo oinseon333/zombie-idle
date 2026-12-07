@@ -1,7 +1,8 @@
 // Battle scene: the party on the left auto-attacks zombies walking in from the right.
+const STOP = { normal: 42, elite: 46, boss: 66 };
 const W = 720, H = 620, GROUND = 470, HERO_X = 255;
-const BACK_SLOTS = [{ x: 190, y: -28 }, { x: 140, y: 26 }, { x: 95, y: -32 }, { x: 55, y: 30 }];
-const FRONT_SLOTS = [{ x: 325, y: -24 }, { x: 345, y: 28 }];
+const BACK_SLOTS = [{ x: 222, y: -14 }, { x: 196, y: 13 }, { x: 170, y: -16 }, { x: 144, y: 15 }];
+const FRONT_SLOTS = [{ x: 288, y: -12 }, { x: 300, y: 14 }];
 
 class Battle extends Phaser.Scene {
   constructor() { super('battle'); }
@@ -11,13 +12,15 @@ class Battle extends Phaser.Scene {
   create() {
     // Location map on top, street strip in front of it where the fight happens.
     ArtCache.tex(this, 'bar', () => Art.bar());
-    this.bg = this.add.image(0, 0, this.bgKey()).setOrigin(0, 0).setDepth(-20);
+    this.charK = 0.36;   // character size on the main screen (half of the old 0.72)
+    this.gspeed = S.speed || 1;
+    this.bg = this.add.tileSprite(0, 0, W, H, this.bgKey()).setOrigin(0, 0).setDepth(-20);
     this.zombies = [];
     this.party = [];
     this.hero = this.makeSurvivor(ASSETS.heroSkin, jobDef().weapon, HERO_X, GROUND, 1.6);
     this.hero.isHero = true;
     this.hero.melee = jobDef().melee;
-    this.hero.bar = this.makeBar(HERO_X, GROUND - 185, 0x4cff6a);
+    this.hero.bar = this.makeBar(HERO_X, GROUND - 95, 0x4cff6a);
     this.party.push(this.hero);
     this.syncCompanions();
     this.spawnTimer = 0;
@@ -27,12 +30,12 @@ class Battle extends Phaser.Scene {
   }
 
   // Each chapter location is drawn the first time it is needed.
-  bgKey() { const b = ASSETS.backgrounds, loc = b[(S.chapter - 1) % b.length]; return ArtCache.tex(this, 'bg_' + loc, () => Art.background(loc)); }
+  bgKey() { const b = ASSETS.backgrounds, loc = b[(S.chapter - 1) % b.length]; return ArtCache.tex(this, 'bgl_' + loc, () => Art.loopBackground(loc)); }
 
   // Survivor: a crayon rig holding its weapon.
   makeSurvivor(skin, weapon, x, y, scale) {
     const s = new Rig(this, x, y, 'p:' + skin, weapon);
-    s.setScale(scale * 0.72);
+    s.setScale(scale * (this.charK || 0.72));
     s.setDepth(y);
     s.extraFaces = [];
     s.atkTimer = Math.random() * 0.5;
@@ -48,7 +51,7 @@ class Battle extends Phaser.Scene {
     const j = jobDef(), h = this.hero;
     h.weapon = j.weapon; h.melee = j.melee;
     this.survAnim(h, 'stand', true);
-    this.floatText(HERO_X, GROUND - 190, j.name + '!', '#ffe14a', true);
+    this.floatText(HERO_X, GROUND - 100, j.name + '!', '#ffe14a', true);
   }
   hideExtraFaces() {
     for (const s of this.party) for (const sl of s.extraFaces) sl.attachment = null;
@@ -66,7 +69,7 @@ class Battle extends Phaser.Scene {
       s.compId = c.id;
       s.melee = c.melee;
       this.party.push(s);
-      this.floatText(slot.x, GROUND - 110, c.name + ' 합류!', '#7cf7ff', true);
+      this.floatText(slot.x, GROUND - 80, c.name + ' 합류!', '#7cf7ff', true);
     }
   }
   frontX() { return Math.max(...this.party.map(p => p.x)); }
@@ -96,11 +99,11 @@ class Battle extends Phaser.Scene {
 
   spawnZombie(type) {
     const A = ASSETS, ch = S.chapter, stg = S.stage;
-    let rig = Phaser.Utils.Array.GetRandom(A.zombieSkins), scale = 1.15, mul = { hp: 1, atk: 1, gold: 1 };
-    if (type === 'boss') { rig = A.spine.bosses[(ch - 1) % A.spine.bosses.length]; scale = 0.72; mul = BAL.bossMul; }
-    else if (type === 'elite') { rig = A.spine.elites[(ch + this.spawned) % A.spine.elites.length]; scale = 1.3; mul = BAL.eliteMul; }
-    const y = type === 'boss' ? GROUND + 15 : GROUND + Phaser.Math.Between(-25, 25);
-    const z = new Rig(this, W + 80, y, 'z:' + rig);   // zombies are drawn facing left, toward the party
+    let rig = Phaser.Utils.Array.GetRandom(A.zombieSkins), scale = 0.58, mul = { hp: 1, atk: 1, gold: 1 };
+    if (type === 'boss') { rig = A.spine.bosses[(ch - 1) % A.spine.bosses.length]; scale = 0.38; mul = BAL.bossMul; }
+    else if (type === 'elite') { rig = A.spine.elites[(ch + this.spawned) % A.spine.elites.length]; scale = 0.66; mul = BAL.eliteMul; }
+    const y = type === 'boss' ? GROUND + 8 : GROUND + Phaser.Math.Between(-12, 12);
+    const z = new Rig(this, W + 40, y, 'z:' + rig);   // zombies are drawn facing left, toward the party
     z.setScale(scale);
     z.setDepth(y);
     z.anims_ = this.animSet(z);
@@ -110,7 +113,7 @@ class Battle extends Phaser.Scene {
     z.atk = BAL.zombieAtk(ch, stg) * mul.atk;
     z.gold = BAL.zombieGold(ch, stg) * mul.gold;
     z.atkTimer = 0; z.dead = false; z.reached = false;
-    z.barY = type === "boss" ? 300 : type === "elite" ? 205 : 185;
+    z.barY = type === "boss" ? 160 : type === "elite" ? 105 : 95;
     z.bar = this.makeBar(z.x, y - z.barY, type === 'boss' ? 0xff3355 : 0xff8844);
     this.zombies.push(z);
     this.spawned++;
@@ -149,7 +152,8 @@ class Battle extends Phaser.Scene {
   update(time, deltaMs) {
     if (UI.paused()) return;    // popups pause the fight
     if (window.HITSTOP > 0) { window.HITSTOP -= deltaMs; return; }   // hit-stop after big crits
-    const dt = Math.min(deltaMs / 1000, 0.1);
+    this.gspeed = S.speed || 1;
+    const dt = Math.min(deltaMs / 1000, 0.1) * this.gspeed;
     const h = this.hero;
     const st = heroStats();
     const alive = this.zombies.filter(z => !z.dead);
@@ -168,7 +172,7 @@ class Battle extends Phaser.Scene {
     // Zombies walk, then attack the party when they reach the front line.
     const front = this.frontX();
     for (const z of alive) {
-      const stop = front + (z.type_ === 'boss' ? 120 : 60);
+      const stop = front + (z.type_ === 'boss' ? STOP.boss : z.type_ === 'elite' ? STOP.elite : STOP.normal);   // zombie's hand touches the front body
       if (z.x > stop) { z.x -= BAL.zombieSpeed * (z.type_ === 'boss' ? 0.6 : 1) * dt; }
       else {
         if (!z.reached) { z.reached = true; z.play(z.anims_.stand, true); }
@@ -177,7 +181,7 @@ class Battle extends Phaser.Scene {
           z.atkTimer = 1.2;
           z.play(z.anims_.attack, false); z.addAnimation(0, z.anims_.stand, true, 0);
           h.hp -= z.atk;
-          this.floatText(HERO_X, GROUND - 170, '-' + fmtNum(z.atk), '#ff6666');
+          this.floatText(HERO_X, GROUND - 90, '-' + fmtNum(z.atk), '#ff6666');
           h.flashT = 0.06; Sound.play('hurt');
           if (h.hp <= 0) this.heroDown();
         }
@@ -186,12 +190,21 @@ class Battle extends Phaser.Scene {
       z.bar.set(z.hp / z.hpMax);
     }
 
+    // While nobody is fighting at the front, the street scrolls and the party walks.
+    const moving = !h.dead && !alive.some(z => z.reached);
+    if (moving) this.bg.tilePositionX += 60 * dt;
+    for (const p of this.party) {
+      const k = p.st.kind;
+      if (moving && k === 'stand') this.survAnim(p, 'walk', true);
+      else if (!moving && k === 'walk') this.survAnim(p, 'stand', true);
+    }
+
     // Party attacks. Gunners hit the closest zombie on screen; melee only hits zombies at the front line.
     if (!h.dead) {
       for (const p of this.party) {
         p.atkTimer -= dt;
         if (p.atkTimer > 0) continue;
-        const pool = alive.filter(z => !z.dead && z.x < W - 10 && (!p.melee || z.reached));
+        const pool = alive.filter(z => !z.dead && z.x < W + 30 && (!p.melee || z.reached || z.x < p.x + 80));
         const target = pool.sort((a, b) => a.x - b.x)[0];
         if (!target) continue;
         let atk, aspd;
@@ -259,7 +272,7 @@ class Battle extends Phaser.Scene {
     const xp = BAL.xpKill(S.chapter, S.stage) * (boss ? BAL.xpBossMul : 1);
     const wasReady = canRebirth();
     if (addXp(xp) > 0) {
-      this.floatText(HERO_X, GROUND - 200, 'LEVEL UP! Lv.' + S.hlv, '#7dff7a', true);
+      this.floatText(HERO_X, GROUND - 110, 'LEVEL UP! Lv.' + S.hlv, '#7dff7a', true);
       Sound.play('level');
       const st = heroStats(); this.hero.hpMax = st.hp; this.hero.hp = st.hp;
       if (!wasReady && canRebirth()) UI.rebirthReady();

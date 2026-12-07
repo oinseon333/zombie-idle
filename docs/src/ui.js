@@ -17,6 +17,16 @@ window.UI = {
     document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => { if (window.Fight && Fight.active) return; this.tab = b.dataset.tab; this.render(); }; });
     $('bossBtn').onclick = () => window.battle && battle.retryBoss();
     $('idleBtn').onclick = () => this.openIdle(false);
+    // Game speed: x1 -> x1.5 -> x2 (x2 opens at chapter 30).
+    const spd = () => { $('spdBtn').textContent = 'x' + (S.speed || 1); };
+    $('spdBtn').onclick = () => {
+      const cur = S.speed || 1;
+      if (cur === 1) S.speed = 1.5;
+      else if (cur === 1.5 && S.allTimeBest >= 30) S.speed = 2;
+      else { if (cur === 1.5) this.toast('x2 배속은 챕터 30부터 열려요'); S.speed = 1; }
+      Sound.play('click'); spd(); saveGame();
+    };
+    spd();
     $('modal').onclick = e => { if (e.target.id === 'modal' && this.modalClosable) this.closeModal(); };
     $('list').onclick = e => { const b = e.target.closest('button[data-act]'); if (b && !b.disabled) this.act(b.dataset.act, b.dataset.key); };
     // Sound toggles in the top bar.
