@@ -32,7 +32,7 @@ window.S = defaultState();
 
 function loadGame() {
   try {
-    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const d = JSON.parse(Platform.get(SAVE_KEY));
     if (!d) return;
     const def = defaultState();
     Object.assign(S, def, d);
@@ -50,8 +50,8 @@ function loadGame() {
     }
   } catch (e) { console.warn('save load failed', e); }
 }
-function saveGame() { S.lastSeen = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
-function resetGame() { window.__noSave = true; localStorage.removeItem(SAVE_KEY); location.reload(); }
+function saveGame() { S.lastSeen = Date.now(); Platform.set(SAVE_KEY, JSON.stringify(S)); }
+function resetGame() { window.__noSave = true; Platform.remove(SAVE_KEY); setTimeout(() => location.reload(), 300); }
 
 // ---------- tiers ----------
 // A tier is done when every stat in it reaches its set-1 gold max in the current run (rebirth closes it again).

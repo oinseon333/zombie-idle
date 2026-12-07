@@ -86,16 +86,16 @@ class Challenge extends Phaser.Scene {
       const t = this.add.text(alignRight ? x + 130 : x - 130, 64, label, { fontFamily: 'sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 3 }).setOrigin(alignRight ? 1 : 0, 0).setDepth(D + 2);
       return { set: p => { fill.displayWidth = 260 * Phaser.Math.Clamp(p, 0, 1); }, text: t };
     };
-    this.myBar = bar(160, 0x4cff6a, '우리 팀', false);
-    this.enBar = bar(W - 160, 0xff3355, c.mode === 'arena' ? '상대 팀' : c.mode === 'wb' ? '월드보스' : `${c.floor}층 보스`, true);
+    this.myBar = bar(160, 0x4cff6a, L('우리 팀', 'My team'), false);
+    this.enBar = bar(W - 160, 0xff3355, c.mode === 'arena' ? L('상대 팀', 'Rivals') : c.mode === 'wb' ? L('월드보스', 'World Boss') : L(`${c.floor}층 보스`, `Floor ${c.floor} Boss`), true);
     // Speed and skip buttons.
     const btn = (x, label, fn) => {
       const t = this.add.text(x, H - 30, label, { fontFamily: 'sans-serif', fontSize: '20px', fontStyle: '900', color: '#3a2a10', backgroundColor: '#f5c542', padding: { x: 14, y: 6 } })
         .setOrigin(0.5).setDepth(D + 3).setInteractive({ useHandCursor: true });
       t.on('pointerdown', fn); return t;
     };
-    this.speedBtn = btn(W - 170, '속도 x1', () => { this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.speedBtn.setText('속도 x' + this.speed); this.applySpeed(); });
-    btn(W - 60, '건너뛰기', () => this.finish(true));
+    this.speedBtn = btn(W - 170, L('속도 x1', 'Speed x1'), () => { this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.speedBtn.setText(L('속도 x', 'Speed x') + this.speed); this.applySpeed(); });
+    btn(W - 60, L('건너뛰기', 'Skip'), () => this.finish(true));
   }
   applySpeed() {
     for (const s of [...this.party, ...this.enemies]) if (s.active) s.timeScale = this.speed;
@@ -176,7 +176,7 @@ class Challenge extends Phaser.Scene {
       this.total += dmg; this.eHp -= dmg;
       while (this.eHp <= 0) {   // a new health bar for every phase the party breaks
         this.phaseN++; this.eHp += this.phase;
-        this.floatText(W - 160, 130, `${this.phaseN}단계 돌입!`, '#ff8af5', true);
+        this.floatText(W - 160, 130, L(`${this.phaseN}단계 돌입!`, `Phase ${this.phaseN}!`), '#ff8af5', true);
       }
     } else this.eHp = Math.max(0, this.eHp - dmg);
   }
@@ -189,10 +189,10 @@ class Challenge extends Phaser.Scene {
 
   drawHud() {
     const c = this.cfg, left = Math.max(0, this.limit - this.elapsed);
-    this.timerT.setText(`남은 시간 ${left.toFixed(1)}초`);
+    this.timerT.setText(L(`남은 시간 ${left.toFixed(1)}초`, `Time left ${left.toFixed(1)}s`));
     this.myBar.set(this.hp / this.hpMax);
     this.enBar.set(this.eHp / this.eHpMax);
-    if (c.mode === 'wb') this.enBar.text.setText(`월드보스 ${this.phaseN}단계 · 누적 ${fmtNum(this.total)}`);
+    if (c.mode === 'wb') this.enBar.text.setText(L(`월드보스 ${this.phaseN}단계 · 누적 ${fmtNum(this.total)}`, `World Boss phase ${this.phaseN} · total ${fmtNum(this.total)}`));
   }
 
   // ---------- ending ----------
@@ -205,7 +205,7 @@ class Challenge extends Phaser.Scene {
     if (win && c.mode !== 'wb') { this.eHp = 0; for (const e of this.enemies) this.downEnemy(e); }
     if (!win) { this.hp = 0; this.hero.play(`${this.hero.weapon}/die`, false); }
     this.drawHud();
-    const msg = c.mode === 'wb' ? '공격 종료!' : win ? '승리!' : '패배';
+    const msg = c.mode === 'wb' ? L('공격 종료!', 'Time up!') : win ? L('승리!', 'Victory!') : L('패배', 'Defeat');
     Sound.play(win ? 'win' : 'lose');
     const t = this.add.text(W / 2, H / 2 - 40, msg, { fontFamily: 'sans-serif', fontSize: '64px', fontStyle: '900', color: win ? '#ffe14a' : '#ff6666', stroke: '#000', strokeThickness: 8 })
       .setOrigin(0.5).setDepth(5000).setScale(0.3);

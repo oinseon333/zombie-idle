@@ -3,7 +3,7 @@
 window.Auth = (() => {
   const KEY = 'zombie-auth-v1';
   const cfg = () => window.CONFIG || {};
-  const ready = () => !!(cfg().SUPABASE_URL && cfg().SUPABASE_ANON_KEY);
+  const ready = () => window.PLATFORM !== 'crazygames' && !!(cfg().SUPABASE_URL && cfg().SUPABASE_ANON_KEY);   // no outside logins on CrazyGames
   let sess = JSON.parse(localStorage.getItem(KEY) || 'null');   // { access_token, refresh_token, expires_at, user, mode }
   const store = () => localStorage.setItem(KEY, JSON.stringify(sess));
 
@@ -76,10 +76,10 @@ window.Auth = (() => {
   }
 
   function label() {
-    if (!sess) return '로그인 안 함';
-    if (sess.mode === 'guest') return '게스트 (이 기기에만 저장)';
+    if (!sess) return L('로그인 안 함', 'Not signed in');
+    if (sess.mode === 'guest') return L('게스트 (이 기기에만 저장)', 'Guest (saved on this device)');
     const u = sess.user || {}, m = u.user_metadata || {}, prov = (u.app_metadata || {}).provider;
-    return `${prov === 'kakao' ? '카카오' : prov === 'google' ? '구글' : ''} · ${m.name || m.full_name || m.nickname || u.email || '내 계정'}`;
+    return `${prov === 'kakao' ? 'Kakao' : prov === 'google' ? 'Google' : ''} · ${m.name || m.full_name || m.nickname || u.email || L('내 계정', 'My account')}`;
   }
 
   return { ready, handleRedirect, signIn, guest, signOut, cloudLoad, cloudSave, isAccount, label, get session() { return sess; } };

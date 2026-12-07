@@ -127,21 +127,24 @@
   <div id="toast"></div>
 </div>
 <script src="lib/phaser.min.js"></script>
-<script src="src/assets.js?v=6"></script>
-<script src="src/crayon.js?v=6"></script>
-<script src="src/art.js?v=6"></script>
-<script src="src/rig.js?v=6"></script>
-<script src="src/audio.js?v=6"></script>
-<script src="src/data.js?v=6"></script>
-<script src="src/modes.js?v=6"></script>
-<script src="src/state.js?v=6"></script>
-<script src="src/ui.js?v=6"></script>
-<script src="src/game.js?v=6"></script>
-<script src="src/challenge.js?v=6"></script>
-<script src="src/config.js?v=6"></script>
-<script src="src/auth.js?v=6"></script>
-<script src="src/start.js?v=6"></script>
+<script src="src/assets.js?v=7"></script>
+<script src="src/i18n.js?v=7"></script>
+<script src="src/platform.js?v=7"></script>
+<script src="src/crayon.js?v=7"></script>
+<script src="src/art.js?v=7"></script>
+<script src="src/rig.js?v=7"></script>
+<script src="src/audio.js?v=7"></script>
+<script src="src/data.js?v=7"></script>
+<script src="src/modes.js?v=7"></script>
+<script src="src/state.js?v=7"></script>
+<script src="src/ui.js?v=7"></script>
+<script src="src/game.js?v=7"></script>
+<script src="src/challenge.js?v=7"></script>
+<script src="src/config.js?v=7"></script>
+<script src="src/auth.js?v=7"></script>
+<script src="src/start.js?v=7"></script>
 <script>
+  I18N.apply();
   ArtCache.install();
   function startGame() {
     loadGame();
@@ -162,6 +165,8 @@
     window.addEventListener('beforeunload', flush);
   }
   (async () => {
+    await Platform.init();
+    if (Platform.cg) { Auth.guest(); startGame(); Platform.gameplayStart(); return; }   // CrazyGames: straight into the game
     await Auth.handleRedirect();
     if (window.__skipStart) { Auth.session || Auth.guest(); return startGame(); }
     Start.show(async () => { await syncSaveOnStart(); startGame(); });

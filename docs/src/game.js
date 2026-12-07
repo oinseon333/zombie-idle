@@ -69,7 +69,7 @@ class Battle extends Phaser.Scene {
       s.compId = c.id;
       s.melee = c.melee;
       this.party.push(s);
-      this.floatText(slot.x, GROUND - 80, c.name + ' 합류!', '#7cf7ff', true);
+      this.floatText(slot.x, GROUND - 80, c.name + L(' 합류!', ' joined!'), '#7cf7ff', true);
     }
   }
   frontX() { return Math.max(...this.party.map(p => p.x)); }
@@ -257,9 +257,9 @@ class Battle extends Phaser.Scene {
 
   critText(x, y, dmg, level) {
     const style = [null,
-      { color: '#ff4040', size: 26, label: '치명타 ' },
-      { color: '#c46bff', size: 34, label: '슈퍼 ' },
-      { color: '#ffd700', size: 44, label: '울트라 ' }][level];
+      { color: '#ff4040', size: 26, label: L('치명타 ', 'CRIT ') },
+      { color: '#c46bff', size: 34, label: L('슈퍼 ', 'SUPER ') },
+      { color: '#ffd700', size: 44, label: L('울트라 ', 'ULTRA ') }][level];
     x = Phaser.Math.Clamp(x, 60 + level * 50, W - 60 - level * 50);
     const t = this.add.text(x, y - level * 8, style.label + fmtNum(dmg), { fontFamily: 'sans-serif', fontSize: style.size + 'px', fontStyle: '900', color: style.color, stroke: '#000', strokeThickness: 5 }).setOrigin(0.5).setDepth(3000 + level).setScale(0.5);
     this.tweens.add({ targets: t, scale: 1, duration: 120, ease: 'Back.Out' });
@@ -284,10 +284,11 @@ class Battle extends Phaser.Scene {
       S.gem += gems;
       const [a, b] = BAL.bossShards;
       const n = Phaser.Math.Between(a, b); giveShards(n);
-      this.floatText(W / 2, 170, `챕터 ${S.chapter} 클리어!`, '#ffe14a', true);
-      this.floatText(W / 2, 215, `보석 +${gems}`, '#ff8af5', false);
-      if (n && Object.keys(S.comp).length) this.floatText(W / 2, 245, '동료 조각 획득', '#7cf7ff', false);
+      this.floatText(W / 2, 170, L(`챕터 ${S.chapter} 클리어!`, `Chapter ${S.chapter} clear!`), '#ffe14a', true);
+      this.floatText(W / 2, 215, L(`보석 +${gems}`, `Gems +${gems}`), '#ff8af5', false);
+      if (n && Object.keys(S.comp).length) this.floatText(W / 2, 245, L('동료 조각 획득', 'Ally shards found'), '#7cf7ff', false);
       S.chapter++; S.stage = 1;
+      Platform.showAd('midgame');   // natural break between chapters (CrazyGames only; it limits how often)
       S.bestChapter = Math.max(S.bestChapter, S.chapter);
       S.allTimeBest = Math.max(S.allTimeBest, S.chapter);
       this.time.delayedCall(900, () => { this.startStage(); UI.checkCompanions(); });
@@ -311,7 +312,7 @@ class Battle extends Phaser.Scene {
   }
 
   bossFailed() {
-    this.floatText(W / 2, 200, '보스 도전 실패', '#ff6666', true);
+    this.floatText(W / 2, 200, L('보스 도전 실패', 'Boss fight failed'), '#ff6666', true);
     S.farming = true;
     S.stage = BAL.stagesPerChapter - 1;
     this.startStage();

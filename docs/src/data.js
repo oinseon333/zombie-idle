@@ -22,7 +22,7 @@ window.BAL = {
   stats: {
     atk:  { name: '공격력', tier: 0, kind: 'mul', base: 10,  goldStep: 1.05, goldMax: 400, gemStep: 1.12, gemMax: 300, cost: 8,    grow: 1.06, gem: 3, gemGrow: 1, fmt: v => fmtNum(v) },
     hp:   { name: '체력',   tier: 0, kind: 'mul', base: 100, goldStep: 1.05, goldMax: 400, gemStep: 1.12, gemMax: 300, cost: 8,    grow: 1.06, gem: 3, gemGrow: 1, fmt: v => fmtNum(v) },
-    aspd: { name: '공격 속도', tier: 0, kind: 'add', base: 1.0, goldStep: 0.01, goldMax: 100, gemStep: 0.02, gemMax: 100, cost: 40, grow: 1.16, gem: 5, gemGrow: 1, fmt: v => v.toFixed(4) + '/초' },
+    aspd: { name: '공격 속도', tier: 0, kind: 'add', base: 1.0, goldStep: 0.01, goldMax: 100, gemStep: 0.02, gemMax: 100, cost: 40, grow: 1.16, gem: 5, gemGrow: 1, fmt: v => v.toFixed(4) + L('/초', '/s') },
     critC:  { name: '치명타 확률',       tier: 1, kind: 'add', base: 0, goldStep: 0.5, goldMax: 100, gemStep: 0.5, gemMax: 100, cost: 60,  grow: 1.13, gem: 5, gemGrow: 1, fmt: v => v.toFixed(3) + '%' },
     critD:  { name: '치명타 피해',       tier: 1, kind: 'add', base: 2, goldStep: 0.05, goldMax: 200, gemStep: 0.2, gemMax: 150, cost: 80, grow: 1.085, gem: 5, gemGrow: 1, fmt: v => 'x' + v.toFixed(3) },
     superC: { name: '슈퍼 치명타 확률',  tier: 2, kind: 'add', base: 0, goldStep: 0.2, goldMax: 100, gemStep: 0.3, gemMax: 100, cost: 3.2e5,  grow: 1.1, gem: 10, gemGrow: 2, fmt: v => v.toFixed(3) + '%' },
@@ -178,5 +178,5 @@ function fmtNum(n) {
 function fmtTime(sec) {
   sec = Math.floor(sec);
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-  return h ? `${h}시간 ${m}분` : m ? `${m}분 ${s}초` : `${s}초`;
+  return h ? L(`${h}시간 ${m}분`, `${h}h ${m}m`) : m ? L(`${m}분 ${s}초`, `${m}m ${s}s`) : L(`${s}초`, `${s}s`);
 }

@@ -316,13 +316,13 @@ window.Art = (() => {
       C.shape(g, C.rect(250, 110, 220, 290, 0, 2), night ? '#5a5a6a' : '#e0d6c0');
       shade(g, [[252, 112], [300, 112], [300, 396], [252, 396]]);
       for (let y = 140; y < 380; y += 40) { C.line(g, [[250, y + 26], [470, y + 26]], INK, 3, false); for (let x = 268; x < 450; x += 44) C.shape(g, C.rect(x, y, 28, 22, 2), C.rnd() < 0.4 ? '#f6e7a8' : lit, { lw: 2.5 }); }
-      sign(g, 310, 80, 100, '101동');
+      sign(g, 310, 80, 100, L('101동', 'Apt 101'));
     } else if (mark === 'police') {
       C.shape(g, C.rect(220, 200, 280, 200, 0, 2), night ? '#3a4a6a' : '#7a96c0');
       shade(g, [[222, 202], [280, 202], [280, 396], [222, 396]]);
       windows(g, 220, 220, 280, 340, night);
       C.shape(g, C.rect(330, 330, 60, 70, 3), '#4a3a2a');
-      sign(g, 300, 160, 120, '경찰서', '#283a66', '#ffffff');
+      sign(g, 300, 160, 120, L('경찰서', 'POLICE'), '#283a66', '#ffffff');
       C.shape(g, C.rect(350, 186, 20, 14, 3), '#e03a3a', { lw: 2 });
       car(g, 520, 420, '#f4f4ee', true);
     } else if (mark === 'hospital') {
@@ -332,7 +332,7 @@ window.Art = (() => {
       C.shape(g, C.rect(340, 130, 40, 40, 4), '#ffffff', { lw: 3 });
       C.shape(g, C.rect(354, 136, 12, 28, 1), '#e03a3a', { line: false, base: 1 });
       C.shape(g, C.rect(346, 144, 28, 12, 1), '#e03a3a', { line: false, base: 1 });
-      sign(g, 310, 350, 100, '병원', '#ffffff', '#e03a3a');
+      sign(g, 310, 350, 100, L('병원', 'HOSPITAL'), '#ffffff', '#e03a3a');
     } else if (mark === 'school') {
       C.shape(g, C.rect(180, 220, 360, 180, 0, 2), night ? '#6a4a3a' : '#c87a4a');
       shade(g, [[182, 222], [240, 222], [240, 396], [182, 396]]);
@@ -340,25 +340,25 @@ window.Art = (() => {
       C.shape(g, C.poly([[320, 220], [360, 170], [400, 220]]), '#8a4a3a');
       C.shape(g, C.ellipse(360, 200, 16, 16), '#ffffff', { lw: 3 });
       C.line(g, [[360, 200], [360, 190]], INK, 3, false); C.line(g, [[360, 200], [368, 204]], INK, 3, false);
-      sign(g, 310, 300, 100, '학교');
+      sign(g, 310, 300, 100, L('학교', 'SCHOOL'));
       C.line(g, [[600, 400], [600, 250]], '#8a8a8a', 4, false);
       C.shape(g, C.poly([[602, 252], [650, 262], [602, 274]]), '#e8e2cf', { lw: 3 });
     } else if (mark === 'park') {
       for (const [x, s] of [[120, 1.1], [300, 0.9], [520, 1.2], [680, 0.8]]) tree(g, x, 392, s);
       C.shape(g, C.rect(390, 360, 90, 10, 3), '#8a5a3a', { lw: 3 });
       C.line(g, [[398, 370], [398, 390]], INK, 4, false); C.line(g, [[472, 370], [472, 390]], INK, 4, false);
-      sign(g, 200, 330, 90, '공원', '#6a9a4a', '#ffffff');
+      sign(g, 200, 330, 90, L('공원', 'PARK'), '#6a9a4a', '#ffffff');
     } else if (mark === 'parking') {
       C.shape(g, C.rect(160, 170, 400, 230, 0, 2), '#9a9a9a');
       for (let y = 200; y < 390; y += 50) { C.fill(g, C.rect(170, y, 380, 32, 0, 1), '#3a3a40', { base: 0.8 }); C.line(g, [[160, y + 36], [560, y + 36]], INK, 3, false); }
       car(g, 200, 380, '#3a6ab0'); car(g, 380, 380, '#d8a03a');
-      sign(g, 300, 140, 120, 'P 주차장', '#3a6ab0', '#ffffff');
+      sign(g, 300, 140, 120, L('P 주차장', 'P PARKING'), '#3a6ab0', '#ffffff');
     } else if (mark === 'warehouse') {
       C.shape(g, C.poly([[140, 240], [360, 190], [580, 240], [580, 400], [140, 400]]), '#8a6a4a');
       shade(g, [[142, 242], [200, 228], [200, 396], [142, 396]]);
       for (const x of [190, 330, 470]) { C.shape(g, C.rect(x, 290, 90, 110, 2), '#6a6a72'); for (let y = 300; y < 396; y += 12) C.line(g, [[x + 4, y], [x + 86, y]], 'rgba(0,0,0,.4)', 2, false); }
       for (const [x, y] of [[600, 360], [640, 360], [620, 320]]) C.shape(g, C.rect(x, y, 40, 40, 2), '#c8935a');
-      sign(g, 300, 214, 120, '창고 7', '#e8c43a');
+      sign(g, 300, 214, 120, L('창고 7', 'DEPOT 7'), '#e8c43a');
     } else if (mark === 'house') {
       for (const [x, col, roof] of [[120, '#e8d0a0', '#b84a3a'], [330, '#a8c8d8', '#4a6a8a'], [540, '#e0b0b8', '#7a4a5a']]) {
         C.shape(g, C.rect(x, 290, 140, 110, 0, 2), col);
@@ -373,7 +373,7 @@ window.Art = (() => {
       C.shape(g, C.rect(340, 300, 40, 80, 4), '#c8c8c0');
       C.shape(g, C.ellipse(360, 296, 36, 12), '#7fc0e0', { lw: 3 });
       for (const x of [120, 600]) { C.line(g, [[x, 400], [x, 260]], '#3a3a3a', 5, false); C.shape(g, C.ellipse(x, 256, 14, 10), night ? '#ffe9a0' : '#f4f0d0', { lw: 3 }); }
-      sign(g, 300, 220, 120, '시민광장');
+      sign(g, 300, 220, 120, L('시민광장', 'CITY PLAZA'));
     }
   }
 

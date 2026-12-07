@@ -15,13 +15,18 @@ window.Sound = (() => {
     bgmBus = ctx.createGain(); bgmBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    applyPref();
+    applyPref(); applyMute();
   }
   function applyPref() {
     if (!ctx) return;
     sfxBus.gain.value = pref.sfx ? 0.55 : 0;
     bgmBus.gain.value = pref.bgm ? 0.2 : 0;
   }
+  // Muted by the platform setting or while an ad plays.
+  let muted = false, adMute = false;
+  function applyMute() { if (master) master.gain.value = muted || adMute ? 0 : 0.9; }
+  function setMuted(b) { muted = b; applyMute(); }
+  function setAdMute(b) { adMute = b; applyMute(); }
   function setPref(k, v) { pref[k] = v; localStorage.setItem('zombie-sound', JSON.stringify(pref)); applyPref(); }
 
   // ---------- building blocks ----------
@@ -119,5 +124,5 @@ window.Sound = (() => {
   window.addEventListener('pointerdown', unlock);
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
 
-  return { play, gun, setSong, setPref, pref, unlock };
+  return { play, gun, setSong, setPref, pref, unlock, setMuted, setAdMute };
 })();

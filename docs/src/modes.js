@@ -137,6 +137,11 @@ function towerFight() {
 }
 
 // ---------- ranking ----------
+const RIVAL_NAMES_EN = ['SurvivorKing', 'ZedHunter', 'DawnPatrol', 'ShieldGuy', 'RoofKeeper', 'MartRaider', 'NightShift', 'BulletPost', 'CityEscape', 'IronGate',
+  'ER_Doc', 'RescueChief', 'FireAxe', 'RadioMan', 'SubwayRat', 'StoreKing', 'GuardK', 'CamperVan', 'Signalman', 'Barricade',
+  'LastOne', 'GasMask', 'Skyscraper', 'FiremanJ', 'AlleyBoss', 'BikeGuy', 'SniperA', 'AmmoDealer', 'DocWho', 'Backpacker',
+  'BlockLeader', 'HeliPilot', 'Refugee', 'FoodRunner', 'Toolbox', 'BaseballClub', 'TaekwondoKid', 'PoliceCadet', 'HarborKeeper', 'LastBus',
+  'Insomniac', 'Flashlight', 'Watchman', 'WaterTank', 'GasStation', 'Librarian', 'Mechanic', 'Courier', 'GymBoss'];
 const RIVAL_NAMES = ['생존왕', '좀비헌터', '새벽순찰', '방패아재', '옥상지기', '마트털이', '야간근무', '총알배달', '도시탈출', '철문수비',
   '응급실', '구조대장', '불꽃도끼', '라디오맨', '지하철역', '편의점왕', '경비원K', '캠핑카', '무전병', '바리케이드',
   '최후의1인', '방독면', '고층빌딩', '소방관J', '골목대장', '자전거맨', '저격수A', '탄약상', '의사선생', '배낭여행',
@@ -163,8 +168,8 @@ function rivalScore(mode, i, t) {
 }
 function myScore(mode) { return mode === 'arena' ? M().arena.pts : mode === 'wb' ? M().wb.dmg : M().tower.floor; }
 function ranking(mode, t = weekProgress()) {
-  const list = RIVAL_NAMES.slice(0, MODES.rivals).map((name, i) => ({ name, score: rivalScore(mode, i, t) }));
-  list.push({ name: '나', score: myScore(mode), me: true });
+  const list = (LANG === 'ko' ? RIVAL_NAMES : RIVAL_NAMES_EN).slice(0, MODES.rivals).map((name, i) => ({ name, score: rivalScore(mode, i, t) }));
+  list.push({ name: L('나', 'You'), score: myScore(mode), me: true });
   list.sort((a, b) => b.score - a.score || (a.me ? -1 : 1));
   return list;
 }
