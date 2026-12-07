@@ -31,7 +31,7 @@ window.I18N = {
       nurse: ['Hana', 'Nurse', "I'll take care of the wounded. Let's go together!"],
       cook: ['Chef Park', 'Cook', 'A kitchen knife is all I need. I\'ll lead the way.'],
       police: ['Officer Kang', 'Police', 'The station is gone. Now I protect you.'],
-      strong: ['Big Ma', 'Gym Owner', 'Muscles never betray you. Not even zombies can win.'],
+      strong: ['Big Ma', 'Firefighter', 'Zombies are easier than fire. Out of my way!'],
       hunter: ['Old Choi', 'Hunter', "I've hunted all my life. One shot is enough."],
       red: ['Red', 'Mercenary', 'Pay me later. Let\'s clean this place up first.'],
     };

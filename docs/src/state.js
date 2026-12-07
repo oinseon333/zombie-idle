@@ -106,11 +106,11 @@ function compDef(id) { return BAL.companions.find(c => c.id === id); }
 function compStats(id) {
   const c = compDef(id), st = S.comp[id], h = heroStats();
   const k = (1 + 0.1 * st.lv) * BAL.grades[st.grade].mul;
-  // Healer: no attack. Heals heal% of max HP every 10 s (5% + 1% per level, up to 30%);
-  // from grade 1 the heal also reaches the whole party (3% of max HP per grade).
+  // Healer: no attack. Heals heal% of max HP every 10 s (1% + 0.5% per level, up to 15%);
+  // from grade 1 the heal also reaches the whole party (1.5% of max HP per grade).
   return { atk: c.healer ? 0 : h.atk / jobDef().atk * c.ratio * k, aspd: c.aspd,
     hp: h.hp / jobDef().hp * (c.tank ? 2.5 : c.melee ? 1 : 0.45) * k,   // tanks: weak attack, big HP, stand in front
-    heal: c.healer ? Math.min(30, 5 + st.lv) : 0, aoe: c.healer ? st.grade * 3 : 0 };
+    heal: c.healer ? Math.min(15, 1 + 0.5 * st.lv) : 0, aoe: c.healer ? st.grade * 1.5 : 0 };
 }
 function pendingCompanions() { return BAL.companions.filter(c => !S.comp[c.id] && S.allTimeBest >= c.chapter); }
 function joinCompanion(id) { S.comp[id] = { lv: 0, grade: 0, shards: 0 }; }

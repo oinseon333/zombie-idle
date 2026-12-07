@@ -49,8 +49,8 @@ window.UI = {
     if (this._press) { this._dirty = true; return; }
     document.querySelectorAll('#tabs button').forEach(b => {
       const on = b.dataset.tab === this.tab;
-      b.style.backgroundImage = `url(${on ? ASSETS.ui.btnYellow : ASSETS.ui.btnTab})`;
-      b.style.color = on ? '#2a1a08' : '#fff3dc';
+      b.style.backgroundImage = `url(${ASSETS.ui['tab_' + b.dataset.tab] || ASSETS.ui.btnTab})`;
+      b.classList.toggle('on', on);   // the open tab is bright and raised, the others are the same colour but dim
       b.classList.toggle('dot', (b.dataset.tab === 'rebirth' && (canRebirth() || jobChoices().length > 0)));
     });
     const f = { stat: 'statTab', gem: 'gemTab', comp: 'compTab', rebirth: 'rebirthTab', mode: 'modeTab' }[this.tab];
@@ -410,6 +410,7 @@ window.UI = {
     const boss = S.stage === BAL.stagesPerChapter && !S.farming;
     const p = boss ? b.bossTimeLeft / b.bossTimeMax : S.kills / BAL.killsPerStage;
     $('progFill').style.width = (Math.max(0, Math.min(1, p)) * 100) + '%';
+    $('progFill').style.backgroundColor = boss ? '#e0303a' : S.farming ? '#f0a020' : '#43c463';   // boss timer red, farming amber, kills green
     $('progText').textContent = boss ? L(`보스 제한시간 ${Math.ceil(Math.max(0, b.bossTimeLeft))}초`, `Boss time ${Math.ceil(Math.max(0, b.bossTimeLeft))}s`) : (S.farming ? L('골드 모으는 중 · 강해지면 보스 도전!', 'Farming gold · fight the boss when ready!') : `${S.kills} / ${BAL.killsPerStage}`);
     this._t = (this._t || 0) + 1;
     if (this._t % 30 === 0) {

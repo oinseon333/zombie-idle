@@ -28,11 +28,12 @@ window.Art = (() => {
       if (o.apron) C.shape(g, C.poly([[24, 26], [56, 26], [60, 62], [20, 62]]), o.apron, { lw: 3 });
       shade(g, [[17 - wd, 14], [28, 14], [26, 60], [12 - wd, 60]]);
       if (!o.tank && !o.apron) C.line(g, [[40, 14], [40, 60]], 'rgba(40,30,20,.55)', 3, false);
+      if (o.stripes) for (const y of [36, 50]) { C.shape(g, C.rect(12 - wd, y, 56 + wd * 2, 7, 1), '#f2d23a', { lw: 2 }); C.fill(g, C.rect(12 - wd, y + 2, 56 + wd * 2, 3, 0, 0), '#e8eef2', { base: 0.9 }); }
       if (o.cross) { C.shape(g, C.rect(46, 24, 14, 5, 1), '#e03a3a', { lw: 2 }); C.shape(g, C.rect(50.5, 19.5, 5, 14, 1), '#e03a3a', { lw: 2 }); }
       if (o.badge) C.shape(g, C.poly([[54, 22], [57, 28], [63, 28], [58, 32], [60, 38], [54, 34], [48, 38], [50, 32], [45, 28], [51, 28]], 0.6), '#f2c84a', { lw: 2 });
       if (o.scarf) { C.shape(g, C.ellipse(40, 12, 30, 9, 0.08), o.scarf); C.shape(g, C.poly([[52, 14], [64, 16], [60, 38], [52, 34]]), o.scarf, { lw: 3 }); }
     });
-    const head = part(110, 130, 52, 122, g => { g.translate(0, 24); drawPersonHead(g, o); });
+    const head = part(110, 150, 52, 142, g => { g.translate(0, 44); drawPersonHead(g, o); });   // room above for tall hats
     const armF = part(60, 44, 12, 14, g => {
       C.shape(g, C.rect(2, 4, 38, o.wide ? 20 : 18, 9), sleeve);
       C.shape(g, C.ellipse(46, 16, 9, 9), S, { lw: 3 });
@@ -47,6 +48,7 @@ window.Art = (() => {
   function drawPersonHead(g, o) {
     const S = o.skin, H = o.hat || { type: 'none' }, t = H.type;
     if (o.long) C.shape(g, C.poly([[20, 40], [40, 20], [70, 24], [76, 50], [70, 104], [44, 110], [14, 96]]), o.hair);
+    if (t === 'fire') C.shape(g, C.poly([[2, 52], [10, 40], [30, 46], [24, 62], [6, 64]]), H.c);   // long back brim of the fire helmet
     if (t === 'hood') C.shape(g, C.ellipse(50, 56, 46, 46), H.c);
     C.shape(g, C.ellipse(26, 62, 8, 10), S, { lw: 3 });
     C.shape(g, C.ellipse(54, 60, 38, 36, 0.04), S);
@@ -62,9 +64,29 @@ window.Art = (() => {
       C.shape(g, C.poly([[16, 46], [20, 22], [40, 8], [66, 8], [86, 20], [92, 42]]), H.c);
       C.shape(g, C.poly([[78, 36], [110, 40], [108, 50], [76, 46]]), H.c, { lw: 3 });
       C.shape(g, C.ellipse(62, 24, 7, 7), H.c2 || '#f2c84a', { lw: 2 });
-    } else if (t === 'chef') {
-      C.shape(g, C.rect(18, 22, 74, 22, 6), '#ffffff');
-      for (const [x, y, r] of [[30, 6, 16], [55, -6, 20], [80, 6, 16]]) C.shape(g, C.ellipse(x, y, r, r), '#ffffff', { lw: 3 });
+    } else if (t === 'chef') {   // tall puffy chef's hat
+      C.shape(g, C.rect(20, -6, 70, 50, 8), '#ffffff');
+      for (const [x, y, r] of [[30, -14, 18], [56, -26, 22], [82, -14, 18]]) C.shape(g, C.ellipse(x, y, r, r), '#ffffff', { lw: 3 });
+      C.shape(g, C.rect(16, 30, 78, 14, 5), '#ffffff', { lw: 3 });
+      C.line(g, [[40, 4], [40, 28]], 'rgba(150,150,160,.6)', 2, false); C.line(g, [[66, 4], [66, 28]], 'rgba(150,150,160,.6)', 2, false);
+    } else if (t === 'police') {   // peaked police cap: flat crown, dark band, shiny visor, gold badge
+      C.shape(g, C.poly([[8, 26], [20, 8], [56, 0], [96, 8], [104, 24], [92, 34], [18, 34]]), H.c);
+      C.shape(g, C.rect(18, 30, 76, 12, 3), '#151a26', { lw: 3 });
+      C.shape(g, C.poly([[66, 40], [112, 42], [104, 52], [70, 50]]), '#151a26', { lw: 3 });
+      C.line(g, [[76, 44], [100, 46]], 'rgba(255,255,255,.5)', 2, false);
+      C.shape(g, C.poly([[56, 12], [61, 18], [67, 16], [64, 24], [56, 28], [48, 24], [45, 16], [51, 18]], 0.5), '#f2c84a', { lw: 2 });
+    } else if (t === 'fire') {   // red fire helmet with a tall front shield
+      C.shape(g, C.poly([[10, 48], [12, 26], [32, 8], [60, 2], [88, 12], [100, 34], [104, 50]]), H.c);
+      C.line(g, [[56, 4], [58, 46]], 'rgba(255,255,255,.35)', 5, false);
+      C.shape(g, C.poly([[62, 6], [86, 4], [90, 30], [74, 38], [60, 30]]), '#f2d23a', { lw: 3 });
+      C.text(g, '7', 75, 20, 18, '#b8201a', { align: 'center' });
+      C.shape(g, C.poly([[96, 42], [116, 48], [104, 54], [92, 50]]), H.c, { lw: 3 });
+    } else if (t === 'army') {   // army helmet with a net and goggles on the brim
+      C.shape(g, C.poly([[10, 48], [12, 26], [32, 6], [60, 0], [88, 8], [100, 30], [102, 48]]), H.c);
+      for (const x of [28, 46, 64, 82]) C.line(g, [[x, 6], [x + 6, 44]], 'rgba(40,50,30,.55)', 2, false);
+      C.line(g, [[16, 26], [96, 22]], 'rgba(40,50,30,.55)', 2, false);
+      C.shape(g, C.rect(10, 40, 92, 9, 4), '#3a3a30', { lw: 2 });
+      for (const x of [56, 80]) C.shape(g, C.ellipse(x, 40, 11, 9), '#8fd0e8', { lineColor: '#2a2a24', lw: 3 });
     } else if (t === 'nursecap') {
       C.shape(g, C.poly([[16, 52], [18, 30], [36, 16], [64, 14], [86, 24], [92, 40], [70, 32], [40, 34]]), o.hair);
       C.shape(g, C.poly([[34, 22], [74, 18], [70, 2], [40, 4]]), '#ffffff', { lw: 3 });
@@ -106,10 +128,51 @@ window.Art = (() => {
       pistol: () => part(70, 40, 10, 14, g => { C.shape(g, C.poly([[6, 12], [20, 12], [16, 36], [2, 36]]), GUN); C.shape(g, C.rect(0, 2, 56, 13, 3), GUN2); }),
       revolver: () => part(76, 40, 10, 14, g => { C.shape(g, C.poly([[4, 12], [18, 12], [14, 36], [0, 36]]), WOOD); C.shape(g, C.ellipse(24, 10, 9, 8), GUN); C.shape(g, C.rect(30, 4, 40, 10, 3), GUN2); }),
       smg: () => part(90, 46, 16, 16, g => { C.shape(g, C.poly([[12, 14], [24, 14], [20, 38], [8, 38]]), GUN); C.shape(g, C.rect(30, 14, 10, 24, 2), GUN); C.shape(g, C.rect(0, 2, 76, 15, 4), GUN2); }),
-      rifle: () => part(130, 50, 34, 18, g => { C.shape(g, C.poly([[0, 8], [26, 4], [28, 22], [2, 28]]), '#4a4038'); C.shape(g, C.rect(20, 4, 92, 16, 4), GUN2); C.shape(g, C.poly([[48, 18], [60, 18], [64, 44], [52, 44]]), GUN); C.shape(g, C.rect(108, 8, 20, 6, 2), GUN); }),
-      sniper: () => part(160, 50, 38, 18, g => { C.shape(g, C.poly([[0, 8], [30, 4], [32, 22], [2, 30]]), WOOD); C.shape(g, C.rect(24, 6, 128, 12, 4), GUN2); C.shape(g, C.rect(52, 0, 40, 9, 4), GUN); C.shape(g, C.ellipse(92, 4, 5, 6), '#7fd0ff', { lw: 2 }); }),
-      shotgun: () => part(130, 46, 30, 16, g => { C.shape(g, C.poly([[0, 8], [26, 4], [28, 22], [2, 28]]), WOOD); C.shape(g, C.rect(22, 4, 100, 10, 3), GUN2); C.shape(g, C.rect(60, 14, 40, 9, 3), WOOD); }),
-      mg: () => part(150, 64, 36, 22, g => { C.shape(g, C.poly([[0, 10], [26, 6], [28, 26], [2, 32]]), GUN); C.shape(g, C.rect(22, 6, 116, 20, 5), GUN2); C.shape(g, C.rect(44, 24, 30, 24, 4), '#6b6b3a'); C.line(g, [[110, 26], [104, 46]], GUN, 4, false); C.line(g, [[118, 26], [124, 46]], GUN, 4, false); }),
+      rifle: () => part(140, 56, 34, 20, g => {   // assault rifle: stock, receiver, magazine, handguard, sight, muzzle
+        C.shape(g, C.poly([[0, 10], [28, 6], [30, 24], [2, 30]]), '#4a4038'); C.shape(g, C.rect(22, 6, 66, 18, 4), GUN2);
+        C.shape(g, C.poly([[46, 22], [60, 22], [66, 50], [52, 50]]), GUN); C.shape(g, C.rect(84, 8, 38, 14, 3), '#5a5f4a');
+        for (let x = 90; x < 120; x += 7) C.line(g, [[x, 11], [x, 19]], INK, 2, false);
+        C.shape(g, C.rect(40, 0, 26, 7, 2), GUN); C.shape(g, C.rect(120, 11, 18, 7, 2), GUN); C.shape(g, C.rect(30, 22, 8, 12, 2), GUN); }),
+      sniper: () => part(190, 60, 40, 26, g => {   // long rifle with scope, bolt, cheek rest and muzzle brake
+        C.shape(g, C.poly([[0, 14], [34, 10], [44, 30], [6, 40]]), WOOD); C.shape(g, C.rect(6, 8, 26, 7, 3), '#6a3f1c', { lw: 2 });
+        C.shape(g, C.rect(34, 14, 50, 15, 4), WOOD); C.shape(g, C.rect(40, 12, 40, 10, 3), GUN2);
+        C.shape(g, C.rect(78, 15, 96, 7, 3), GUN2); C.shape(g, C.rect(170, 12, 18, 12, 2), GUN);
+        for (const x of [174, 180]) C.line(g, [[x, 13], [x, 23]], STEEL, 2, false);
+        C.shape(g, C.rect(46, 0, 52, 11, 5), GUN); C.shape(g, C.rect(42, 0, 10, 12, 3), GUN); C.shape(g, C.rect(92, -1, 10, 13, 3), GUN);
+        C.shape(g, C.ellipse(102, 5, 3, 6), '#7fd0ff', { lw: 2 }); C.line(g, [[56, 11], [56, 14]], GUN, 3, false); C.line(g, [[86, 11], [86, 14]], GUN, 3, false);
+        C.line(g, [[64, 22], [58, 32]], STEEL, 3, false); C.shape(g, C.ellipse(57, 34, 4, 4), STEEL, { lw: 2 });
+        C.line(g, [[140, 22], [150, 34]], GUN, 3, false); C.line(g, [[146, 22], [156, 34]], GUN, 3, false); }),
+      shotgun: () => part(150, 54, 32, 18, g => {   // pump shotgun: wood stock with shells, barrel over tube magazine, ribbed pump
+        C.shape(g, C.poly([[0, 8], [30, 4], [32, 24], [2, 32]]), WOOD);
+        for (const x of [8, 15, 22]) C.shape(g, C.rect(x, 12, 5, 11, 1), '#d83a2a', { lw: 1.5 });
+        C.shape(g, C.rect(28, 4, 30, 18, 4), GUN); C.shape(g, C.rect(56, 5, 88, 8, 3), GUN2); C.shape(g, C.rect(56, 14, 70, 6, 2), GUN);
+        C.shape(g, C.rect(76, 11, 34, 14, 4), WOOD); for (let x = 80; x < 108; x += 6) C.line(g, [[x, 13], [x, 23]], '#5a3a1a', 2, false);
+        C.shape(g, C.rect(138, 3, 6, 5, 1), STEEL, { lw: 1.5 }); C.shape(g, C.ellipse(46, 26, 6, 5), GUN, { lw: 2 }); }),
+      mg: () => part(176, 72, 38, 24, g => {   // machine gun: shroud with holes, carry handle, ammo box and belt, bipod
+        C.shape(g, C.poly([[0, 10], [28, 6], [30, 28], [2, 34]]), GUN); C.shape(g, C.rect(24, 6, 52, 24, 5), GUN2);
+        C.shape(g, C.rect(74, 9, 76, 15, 5), '#5a5f68'); for (let x = 80; x < 146; x += 10) C.shape(g, C.ellipse(x, 16, 2.6, 2.6), '#22242a', { line: false, base: 1 });
+        C.shape(g, C.rect(148, 12, 24, 8, 2), GUN); C.shape(g, C.rect(168, 10, 7, 12, 2), GUN);
+        C.shape(g, C.poly([[40, 6], [44, 1], [70, 1], [74, 6]]), GUN, { lw: 3 });
+        C.shape(g, C.rect(40, 28, 32, 26, 3), '#6b6b3a'); C.line(g, [[44, 34], [68, 34]], '#4a4a28', 3, false);
+        for (let i = 0; i < 5; i++) C.shape(g, C.rect(72 + i * 7, 26 + i * 3, 5, 10, 1), '#e0b040', { lw: 1.5 });
+        C.line(g, [[128, 24], [120, 52]], GUN, 4, false); C.line(g, [[136, 24], [146, 52]], GUN, 4, false); }),
+      cross: () => part(112, 70, 10, 36, g => {   // the healer's cross staff: white cross with a red cross inside
+        C.shape(g, C.rect(0, 31, 64, 9, 4), '#e8e2d4');
+        C.shape(g, C.rect(72, 4, 22, 64, 5), '#ffffff'); C.shape(g, C.rect(56, 25, 54, 22, 5), '#ffffff');
+        C.shape(g, C.rect(78, 12, 10, 48, 2), '#e03a3a', { line: false, base: 1 }); C.shape(g, C.rect(62, 31, 42, 10, 2), '#e03a3a', { line: false, base: 1 });
+        C.fill(g, C.ellipse(83, 36, 30, 30), 'rgba(255,250,200,.35)', { base: 0.4 }); }),
+      cleaver: () => part(118, 60, 10, 34, g => {   // big butcher's cleaver
+        C.shape(g, C.rect(0, 28, 30, 13, 4), WOOD); for (const x of [8, 20]) C.shape(g, C.ellipse(x, 34, 2.5, 2.5), STEEL, { lw: 1.5 });
+        C.shape(g, C.poly([[28, 6], [108, 2], [114, 8], [114, 50], [28, 44]]), STEEL);
+        C.shape(g, C.rect(28, 4, 84, 8, 2), '#8a9098', { lw: 2 }); C.shape(g, C.ellipse(100, 16, 4, 4), '#efe4cf', { lw: 2 });
+        C.line(g, [[40, 42], [110, 46]], 'rgba(255,255,255,.7)', 3, false); }),
+      extinguisher: () => part(124, 64, 12, 34, g => {   // fire extinguisher swung like a club: red tank, valve, hose and nozzle
+        C.shape(g, C.rect(0, 28, 26, 10, 4), '#2a2a2e');
+        C.shape(g, C.rect(26, 22, 18, 20, 4), '#2a2a2e'); C.shape(g, C.ellipse(36, 18, 7, 6), STEEL, { lw: 2 });
+        C.shape(g, C.rect(42, 10, 76, 46, 18), '#e03a2a'); C.shape(g, C.rect(62, 22, 36, 20, 3), '#f4f1e8', { lw: 2 });
+        C.text(g, 'FIRE', 80, 33, 12, '#c0201a', { align: 'center' });
+        C.line(g, [[50, 16], [116, 14]], 'rgba(255,255,255,.45)', 4, false);
+        C.line(g, [[34, 18], [30, 6], [60, 2], [92, 4]], '#2a2a2e', 5, false); C.shape(g, C.rect(90, 0, 14, 8, 3), '#2a2a2e', { lw: 2 }); }),
       knife: () => part(80, 30, 10, 15, g => { C.shape(g, C.rect(0, 9, 22, 10, 3), WOOD); C.shape(g, C.poly([[22, 6], [66, 10], [74, 16], [22, 22]]), STEEL); }),
       axe: () => part(110, 70, 12, 46, g => { C.shape(g, C.rect(0, 40, 92, 10, 4), WOOD); C.shape(g, C.poly([[70, 30], [100, 8], [108, 40], [100, 62], [70, 56]]), '#d84a3a'); C.shape(g, C.poly([[98, 10], [108, 40], [100, 60]]), STEEL, { lw: 2 }); }),
       sword: () => part(140, 30, 14, 15, g => { C.shape(g, C.rect(0, 9, 28, 11, 3), '#2c2c34'); C.shape(g, C.ellipse(30, 15, 4, 11), '#c9a04a', { lw: 2 }); C.shape(g, C.poly([[34, 9], [126, 11], [136, 15], [34, 21]]), STEEL); }),
@@ -120,12 +183,13 @@ window.Art = (() => {
     return (W[kind] || W.pistol)();
   }
   // Muzzle position (from the grip) for the flash, per gun.
-  const MUZZLE = { pistol: [48, -6], revolver: [62, -8], smg: [68, -8], rifle: [96, -8], sniper: [116, -6], shotgun: [94, -6], mg: [104, -6] };
+  const MUZZLE = { pistol: [48, -6], revolver: [62, -8], smg: [68, -8], rifle: [104, -6], sniper: [148, -8], shotgun: [112, -10], mg: [138, -8] };
   function weaponKind(id) {
     if (!id || id === '1fist') return 'none';
     const map = { gunb_pistol: 'pistol', gunb_bbgun: 'pistol', gunb_revolver: 'revolver', gunb_submachinegun: 'smg', guna_m4: 'rifle', guna_catgun: 'rifle',
       guna_snipe: 'sniper', guna_shotgun: 'shotgun', guna_mg: 'mg', wq_kitchenknife: 'knife', wq_surgicalknife: 'knife', wq_fireaxe: 'axe', wq_woodcutter: 'axe',
-      wq_mattock: 'axe', wq_samuraisword: 'sword', wq_sword: 'sword', wq_machete: 'sword', wq_clz: 'chainsaw' };
+      wq_mattock: 'axe', wq_samuraisword: 'sword', wq_sword: 'sword', wq_machete: 'sword', wq_clz: 'chainsaw',
+      wq_cross: 'cross', wq_cleaver: 'cleaver', wq_extinguisher: 'extinguisher' };
     return map[id] || (id.startsWith('wq_') ? 'bat' : 'pistol');
   }
 
@@ -192,11 +256,11 @@ window.Art = (() => {
 
   // ================= character catalog =================
   const PEOPLE = {
-    soldier: { skin: '#f2c9a0', hair: '#6b3f1f', hat: { type: 'beanie', c: '#e8862a', c2: '#f09a3a' }, top: '#76863f', pants: '#4d5c3b', scarf: '#d9452b' },
-    nurse: { skin: '#f6d3b3', hair: '#d9708a', long: true, hat: { type: 'nursecap' }, top: '#f4b6c8', pants: '#e89ab0', shoes: '#f4f1e8', cross: true },
+    soldier: { skin: '#f2c9a0', hair: '#6b3f1f', hat: { type: 'army', c: '#6f7f45' }, top: '#76863f', pants: '#4d5c3b', scarf: '#d9452b' },
+    nurse: { skin: '#f6d3b3', hair: '#d9708a', long: true, hat: { type: 'nursecap' }, top: '#fbfaf6', pants: '#f4f1e8', shoes: '#f4b6c8', cross: true },
     cook: { skin: '#efc49a', hat: { type: 'chef' }, top: '#f4f1e8', pants: '#3d3d48', apron: '#dfe6ee', mustache: true },
-    police: { skin: '#e8bb8f', hat: { type: 'cap', c: '#283a66', c2: '#f2c84a' }, top: '#4f6fae', pants: '#283a66', shoes: '#1f1f26', badge: true },
-    strongblack: { skin: '#8a5a3a', bald: true, top: '#e33b3b', pants: '#2c2c34', shoes: '#1f1f26', wide: true, tank: true },
+    police: { skin: '#e8bb8f', hat: { type: 'police', c: '#283a66' }, top: '#4f6fae', pants: '#283a66', shoes: '#1f1f26', badge: true },
+    strongblack: { skin: '#8a5a3a', bald: true, hat: { type: 'fire', c: '#d8261e' }, top: '#3a3a40', pants: '#3a3a40', shoes: '#1f1f26', wide: true, stripes: true },
     man5: { skin: '#e0b48c', hat: { type: 'hunter', c: '#7a5a2a' }, top: '#c9b48a', vest: '#6b5a2e', pants: '#5a4a3a', beard: '#e6e2da', old: true },
     woman5: { skin: '#f1c7a2', hair: '#c8321e', long: true, hat: { type: 'bandana', c: '#2c2c2c' }, top: '#2f3a2f', pants: '#3b3b2b', shoes: '#1f1f26' },
     r1: { skin: '#f0c8a0', hat: { type: 'hood', c: '#5a6a8a' }, top: '#5a6a8a', pants: '#2c2c34' },
