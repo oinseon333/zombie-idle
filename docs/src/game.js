@@ -4,8 +4,8 @@ const BAR_COL = { hero: 0x2bd94f, nurse: 0xffb3d1, cook: 0x8fd3ff, police: 0x3d8
   normal: 0xffd95a, elite: 0xff7a1a, boss: 0xc8102e };
 // Party line-up, front to back, evenly spaced and slightly overlapping. The hero always stands at HERO_X.
 // Size: the tank cook is the biggest, then the axe man; healer and sniper are small.
-const PARTY_ORDER = ['cook', 'strong', 'hero', 'police', 'red', 'hunter', 'nurse'], PARTY_STEP = 34;
-const PARTY_ROWS = [8, -26, 22, -24, 28, -20, 14];   // up / middle / down zig-zag, from the front
+const PARTY_ORDER = ['cook', 'strong', 'hero', 'police', 'red', 'hunter', 'nurse'], PARTY_STEP = 16;
+const PARTY_ROWS = [10, -34, 30, -30, 36, -26, 18];   // up / middle / down zig-zag, from the front
 const PARTY_SIZE = { cook: 1.95, strong: 1.75, hero: 1.6, police: 1.45, red: 1.45, hunter: 1.2, nurse: 1.2 };
 function partySpot(id) {
   const ids = PARTY_ORDER.filter(k => k === 'hero' || S.comp[k]), n = ids.indexOf(id), i = n - ids.indexOf('hero');
@@ -13,7 +13,7 @@ function partySpot(id) {
   return { x: HERO_X - i * PARTY_STEP, y, scale: PARTY_SIZE[id], depth: y };   // lower on screen = drawn in front
 }
 const STOP = { normal: 42, elite: 46, boss: 66 };
-const W = 720, H = 620, GROUND = 470, HERO_X = 162;
+const W = 720, H = 620, GROUND = 470, HERO_X = 88;
 const BACK_SLOTS = [{ x: 76, y: -14 }, { x: 54, y: 13 }, { x: 34, y: -16 }, { x: 16, y: 15 }];
 const TANK_SLOT = { x: 150, y: 10 }, FRONT_SLOTS = [{ x: 128, y: -12 }];   // the tank stands in front of everyone
 
@@ -25,7 +25,7 @@ class Battle extends Phaser.Scene {
   create() {
     // Location map on top, street strip in front of it where the fight happens.
     ArtCache.tex(this, 'bar', () => Art.bar());
-    this.charK = 0.36;   // character size on the main screen (half of the old 0.72)
+    this.charK = 0.31;   // party size on the main screen (the party fits in about 1/5 of the width)
     this.gspeed = S.speed || 1;
     // 2.5D paper scenery: each layer slides at its own speed (far ones slower).
     this.BG_LAYERS = [['sky', 0], ['far', 0.25], ['mid', 0.55], ['ground', 1]];
@@ -164,6 +164,15 @@ class Battle extends Phaser.Scene {
   // The front line: the furthest-forward member still standing (zombies stop there and hit that one).
   frontMember() { return this.party.filter(p => !p.down && !p.dead).sort((a, b) => b.x - a.x)[0] || this.hero; }
   frontX() { return this.frontMember().x; }
+  // Who a new zombie goes for: anyone standing; the tank draws them 3x as often.
+  pickTarget() {
+    const up = this.party.filter(p => !p.down && !p.dead);
+    if (!up.length) return this.hero;
+    const w = up.map(p => (p.compId && compDef(p.compId).tank ? 3 : 1)), sum = w.reduce((a, b) => a + b, 0);
+    let r = Math.random() * sum;
+    for (let i = 0; i < up.length; i++) { r -= w[i]; if (r <= 0) return up[i]; }
+    return up[0];
+  }
   // A companion knocked out: lies down until the next stage.
   compDown(p) {
     p.down = true; p.hp = 0; this.survAnim(p, 'die', false);
@@ -296,19 +305,22 @@ class Battle extends Phaser.Scene {
     }
 
     // Zombies walk, then attack the party when they reach the front line.
-    const front = this.frontX();
     for (const z of alive) {
-      const stop = front + (z.type_ === 'boss' ? STOP.boss : z.type_ === 'elite' ? STOP.elite : STOP.normal);   // zombie's hand touches the front body
-      if (z.x > stop) { z.x -= BAL.zombieSpeed * (z.type_ === 'boss' ? 0.6 : 1) * dt; }
+      // Each zombie picks someone to go for and walks to them, up or down the street as needed.
+      if (!z.tgt || z.tgt.down || z.tgt.dead || !z.tgt.active) { z.tgt = this.pickTarget(); }
+      const t = z.tgt, stop = t.x + (z.type_ === 'boss' ? STOP.boss : z.type_ === 'elite' ? STOP.elite : STOP.normal);   // hand touches the body
+      const sp = BAL.zombieSpeed * (z.type_ === 'boss' ? 0.6 : 1) * dt, dy = t.y - z.y;
+      if (Math.abs(dy) > 0.5) { z.y += Math.sign(dy) * Math.min(Math.abs(dy), sp * 0.6); z.setDepth(z.y); }
+      if (z.x > stop + 2) { z.x -= sp; }
+      else if (z.x < stop - 30) { z.x += sp; }   // its target fell and the next one is further forward
       else {
         if (!z.reached) { z.reached = true; z.play(z.anims_.stand, true); }
         z.atkTimer -= dt;
         if (z.atkTimer <= 0 && !h.dead) {
           z.atkTimer = 1.2;
           z.play(z.anims_.attack, false); z.addAnimation(0, z.anims_.stand, true, 0);
-          const t = this.frontMember();   // the one in front takes the hit (the tank, if standing)
           t.hp -= z.atk;
-          this.floatText(t.x, GROUND - 90, '-' + fmtNum(z.atk), '#ff6666');
+          this.floatText(t.x, t.y - 90, '-' + fmtNum(z.atk), '#ff6666');
           t.flashT = 0.06; Sound.play('hurt');
           if (t.hp <= 0) { if (t.isHero) this.heroDown(); else this.compDown(t); }
         }

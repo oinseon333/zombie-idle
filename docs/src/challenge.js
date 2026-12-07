@@ -19,7 +19,7 @@ class Challenge extends Phaser.Scene {
     this.add.image(0, 0, ArtCache.tex(this, 'chbg_' + c.mode, () => Art.themeStill(loc[0], loc[1]))).setOrigin(0, 0).setDepth(-20);
 
     // My party: same places as the main battle.
-    this.charK = 0.36;   // same small size as the main battle
+    this.charK = 0.31;   // same small size as the main battle
     this.party = [];
     const hs = partySpot('hero'), h = this.makeSurvivor(ASSETS.heroSkin, jobDef().weapon, hs.x, hs.y, hs.scale);
     h.isHero = true; this.party.push(h);
