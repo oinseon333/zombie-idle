@@ -109,7 +109,7 @@ class Rig extends Phaser.GameObjects.Container {
     const dt = (window.HITSTOP > 0 ? 0 : delta / 1000) * this.timeScale * (this.scene.gspeed || 1);
     this.clock += dt; this.st.t += dt;
     const st = this.st, s = st.t, T = this.clock, person = this.kind === 'person', m = this.m;
-    const dur = { attack: person ? (this.melee ? 0.32 : 0.26) : 0.42, hit: 0.24 }[st.kind];
+    const dur = { attack: person ? (this.wk === 'cross' ? 0.7 : this.melee ? 0.32 : 0.26) : 0.42, hit: 0.24 }[st.kind];
     if (!st.loop && dur && s >= dur) { this.st = this._nx || { kind: 'stand', loop: true, t: 0 }; this.st.t = 0; this._nx = null; }
 
     // Crayon "boil": swap between the two drawings.
@@ -128,6 +128,7 @@ class Rig extends Phaser.GameObjects.Container {
     if (k === 'walk') { sw = Math.sin(T * 7) * 0.45; bob = Math.abs(Math.sin(T * 7)) * 3; }
     else if (k === 'attack') {
       if (!person) { const l = Math.sin(Math.min(1, p / 0.42) * Math.PI); armR = 0.45 * l; leanX = -10 * l; lean = -0.08 * l; }
+      else if (this.wk === 'cross') { const l = Math.sin(Math.min(1, p / 0.7) * Math.PI); armR = -1.6 * l; bob -= 8 * l; }   // healer lifts the cross up, then lowers it
       else if (this.melee) { const q = Math.min(1, p / 0.3); armR = q < 0.35 ? -1.5 * (q / 0.35) : -1.5 + 2.1 * ((q - 0.35) / 0.65); leanX = 4 * Math.sin(q * Math.PI); }
       else { const q = Math.max(0, 1 - p / 0.22); armR = -0.3 * q; armDx = -6 * q; flash = p < 0.07; }
     } else if (k === 'hit') { const l = Math.sin(Math.min(1, p / 0.24) * Math.PI); leanX = (person ? -8 : 10) * l; lean = (person ? -0.12 : 0.14) * l; }
@@ -151,7 +152,7 @@ class Rig extends Phaser.GameObjects.Container {
     if (this.wImg && this.wk !== 'none') {
       const a = this.imgs.armF, r = a.rotation, hx = 34, hy = 2;
       const wx = a.x + (hx * Math.cos(r) - hy * Math.sin(r)), wy = a.y + (hx * Math.sin(r) + hy * Math.cos(r));
-      this.wImg.setPosition(wx, wy).setRotation(r);
+      this.wImg.setPosition(wx, wy).setRotation(this.wk === 'cross' ? -Math.PI / 2 : r);   // the cross is always held upright
       const mz = Art.MUZZLE[this.wk];
       if (mz && flash) { this.fImg.setVisible(true).setPosition(wx + mz[0] * Math.cos(r) - mz[1] * Math.sin(r), wy + mz[0] * Math.sin(r) + mz[1] * Math.cos(r)); }
       else this.fImg.setVisible(false);

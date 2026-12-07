@@ -11,7 +11,7 @@ window.Start = {
       ctx.save(); ctx.translate(px * m, py * m); ctx.rotate(r); ctx.drawImage(p.c, -p.ax, -p.ay); ctx.restore();
       if (n === 'armF' && weaponId) {
         const w = ArtCache.weapon(Art.weaponKind(weaponId))[0];
-        ctx.save(); ctx.translate(px * m + 34 * Math.cos(r), py * m + 34 * Math.sin(r)); ctx.rotate(r); ctx.drawImage(w.c, -w.ax, -w.ay); ctx.restore();
+        ctx.save(); ctx.translate(px * m + 34 * Math.cos(r), py * m + 34 * Math.sin(r)); ctx.rotate(Art.weaponKind(weaponId) === 'cross' ? -Math.PI / 2 : r); ctx.drawImage(w.c, -w.ax, -w.ay); ctx.restore();
       }
     }
     ctx.restore();
