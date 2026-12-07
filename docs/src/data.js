@@ -136,7 +136,7 @@ window.BAL = {
     { id: 'police', atkPct: 40, hpPct: 130, name: '강보안', job: '경찰',   skin: 'police',      weapon: 'guna_shotgun',    melee: false, pellets: 3, ratio: 0.5, aspd: 0.5, chapter: 10, line: '경찰서는 끝났어. 이제 너희를 지킨다.' },
     { id: 'strong', atkPct: 60, hpPct: 200, name: '마동철', job: '소방관', skin: 'strongblack', weapon: 'wq_extinguisher', melee: true,  bigWeapon: 1.3, ratio: 1.3, aspd: 0.8, chapter: 15, line: '불길보다 좀비가 쉽지. 다 비켜!' },
     { id: 'hunter', atkPct: 150, hpPct: 80, name: '최노인', job: '사냥꾼', skin: 'man5',        weapon: 'guna_snipe',      melee: false, ratio: 5,   aspd: 0.25, chapter: 20, line: '사냥이라면 평생 해 왔지. 한 발이면 돼.' },
-    { id: 'red', atkPct: 5, hpPct: 110,    name: '레드',   job: '용병',   skin: 'woman5',      weapon: 'guna_mg',         melee: false, ratio: 0.15, aspd: 4, chapter: 30, line: '보수는 나중에. 일단 쓸어버리자.' },
+    { id: 'red', atkPct: 10, hpPct: 110,    name: '레드',   job: '용병',   skin: 'woman5',      weapon: 'guna_mg',         melee: false, ratio: 0.15, aspd: 4, chapter: 30, line: '보수는 나중에. 일단 쓸어버리자.' },
   ],
 };
 

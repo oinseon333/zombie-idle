@@ -111,8 +111,9 @@ function compStats(id) {
   const p = st.grade ? ((st.grade - 1) * M + st.lv) / ((BAL.grades.length - 1) * M) : 0;
   const on = st.grade > 0;
   // Attack per hit = atkPct% of the hero's attack at Lv.1, growing to 1.5x that at the top grade Lv.30
-  // (tank 20%->30%, police 40%->60%, firefighter 60%->90%, sniper 150%->225%, machine gun 5%->7.5%).
-  const share = c.atkPct / 100 * (1 + 0.5 * n / (BAL.grades.length * M));
+  // (tank 20%->30%, police 40%->60%, firefighter 60%->90%, sniper 150%->225%, machine gun 10%->15%).
+  const top = c.atkPct * 1.5;
+  const share = (c.atkPct + (top - c.atkPct) * n / (BAL.grades.length * M)) / 100;
   let atk = c.healer ? 0 : h.atk * share, aspd = c.aspd;
   if (on && c.id === 'hunter') atk *= 1.1 + 0.4 * p;                // sniper: x1.1 -> x1.5
   if (on && c.id === 'red') aspd *= 1 + 0.3 * p;                    // machine gun: fire rate up to +30%
