@@ -10,6 +10,7 @@ function defaultState() {
     bestChapter: 1,             // best chapter of this run
     allTimeBest: 1,
     speed: 1,
+    bigV: 1,               // save uses the 10,000-level big-number balance
     hlv: 1, xp: 0, bestLv: 1,   // hero level (reset by rebirth), best level ever
     farming: false,
     lv,                         // gold track levels (start at Lv.1, reset by rebirth)
@@ -40,6 +41,13 @@ function loadGame() {
     const dm = defaultModes(), m = d.modes || {};
     S.modes = Object.assign(dm, m);
     for (const k of ['cur', 'arena', 'wb', 'tower', 'week']) S.modes[k] = Object.assign(dm[k], m[k]);
+    // Old saves (level cap 100~400): move each level to the same spot on the 10,000-level track.
+    if (!d.bigV) {
+      const OLD = { atk: 400, hp: 400, aspd: 100, critC: 100, critD: 200, superC: 100, superD: 200, ultraC: 100, ultraD: 200 };
+      for (const k in OLD) { const o = OLD[k], lv = S.lv[k] || 1;
+        S.lv[k] = lv <= o ? 1 + Math.round((lv - 1) * (BAL.LV - 1) / (o - 1)) : BAL.LV + Math.round((lv - o) * (BAL.LV - 1) / (o - 1)); }
+      S.gold *= BAL.M; S.bigV = 1;
+    }
   } catch (e) { console.warn('save load failed', e); }
 }
 function saveGame() { S.lastSeen = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
@@ -65,7 +73,7 @@ function checkMilestones() {
 
 // ---------- multipliers ----------
 function rMul(key) { return Math.pow(BAL.rStats[key].step, S.rStats[key]); }
-function itemMul(stat) { return titleMul(stat) * S.items.reduce((m, it) => (BAL.items.find(d => d.id === it.id).stat === stat ? m * it.v : m), 1); }
+function itemMul(stat) { return bigMul(stat, titleMul(stat) * S.items.reduce((m, it) => (BAL.items.find(d => d.id === it.id).stat === stat ? m * it.v : m), 1)); }
 function jobDef() { return BAL.jobs[S.job]; }
 
 function heroStats() {

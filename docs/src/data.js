@@ -1,12 +1,15 @@
 // Balance numbers and formulas. Tune the game here.
 // Every leveled stat starts at Lv.1 (gold, reset by rebirth). Gem levels are separate and permanent.
 window.BAL = {
+  // Big numbers: K = how many times faster every growth curve runs (numbers get more digits),
+  // M = base size of attack, HP and gold, LV = gold level cap of every stat. Applied once by scaleBalance() below.
+  K: 2, KZ: 1.6, M: 1e9, LV: 10000,   // KZ: zombie growth (a bit under K, because crit and attack speed are not scaled)
   stagesPerChapter: 10,
   killsPerStage: 6,
   bossTime: 30,
-  zombieHp: (ch, st) => 20 * Math.pow(1.55, ch - 1) * Math.pow(1.08, st - 1),
-  zombieAtk: (ch, st) => 4 * Math.pow(1.42, ch - 1) * Math.pow(1.05, st - 1),
-  zombieGold: (ch, st) => Math.ceil(3 * Math.pow(1.5, ch - 1) * Math.pow(1.06, st - 1)),
+  zombieHp: (ch, st) => 20 * BAL.M * Math.pow(1.55, BAL.KZ * (ch - 1)) * Math.pow(1.08, BAL.KZ * (st - 1)),
+  zombieAtk: (ch, st) => 4 * BAL.M * Math.pow(1.42, BAL.KZ * (ch - 1)) * Math.pow(1.05, BAL.KZ * (st - 1)),
+  zombieGold: (ch, st) => Math.ceil(3 * BAL.M * Math.pow(1.5, BAL.K * (ch - 1)) * Math.pow(1.06, BAL.K * (st - 1))),
   bossMul: { hp: 12, atk: 2.5, gold: 10 },
   eliteMul: { hp: 3, atk: 1.5, gold: 3 },
   bossGems: ch => 2 + Math.floor(ch / 5),
@@ -19,12 +22,12 @@ window.BAL = {
   stats: {
     atk:  { name: '공격력', tier: 0, kind: 'mul', base: 10,  goldStep: 1.05, goldMax: 400, gemStep: 1.12, gemMax: 300, cost: 8,    grow: 1.06, gem: 3, gemGrow: 1, fmt: v => fmtNum(v) },
     hp:   { name: '체력',   tier: 0, kind: 'mul', base: 100, goldStep: 1.05, goldMax: 400, gemStep: 1.12, gemMax: 300, cost: 8,    grow: 1.06, gem: 3, gemGrow: 1, fmt: v => fmtNum(v) },
-    aspd: { name: '공격 속도', tier: 0, kind: 'add', base: 1.0, goldStep: 0.01, goldMax: 100, gemStep: 0.02, gemMax: 100, cost: 40, grow: 1.16, gem: 5, gemGrow: 1, fmt: v => v.toFixed(2) + '/초' },
-    critC:  { name: '치명타 확률',       tier: 1, kind: 'add', base: 0, goldStep: 0.5, goldMax: 100, gemStep: 0.5, gemMax: 100, cost: 60,  grow: 1.13, gem: 5, gemGrow: 1, fmt: v => v.toFixed(1) + '%' },
-    critD:  { name: '치명타 피해',       tier: 1, kind: 'add', base: 2, goldStep: 0.05, goldMax: 200, gemStep: 0.2, gemMax: 150, cost: 80, grow: 1.085, gem: 5, gemGrow: 1, fmt: v => 'x' + v.toFixed(2) },
-    superC: { name: '슈퍼 치명타 확률',  tier: 2, kind: 'add', base: 0, goldStep: 0.2, goldMax: 100, gemStep: 0.3, gemMax: 100, cost: 3.2e5,  grow: 1.1, gem: 10, gemGrow: 2, fmt: v => v.toFixed(1) + '%' },
+    aspd: { name: '공격 속도', tier: 0, kind: 'add', base: 1.0, goldStep: 0.01, goldMax: 100, gemStep: 0.02, gemMax: 100, cost: 40, grow: 1.16, gem: 5, gemGrow: 1, fmt: v => v.toFixed(4) + '/초' },
+    critC:  { name: '치명타 확률',       tier: 1, kind: 'add', base: 0, goldStep: 0.5, goldMax: 100, gemStep: 0.5, gemMax: 100, cost: 60,  grow: 1.13, gem: 5, gemGrow: 1, fmt: v => v.toFixed(3) + '%' },
+    critD:  { name: '치명타 피해',       tier: 1, kind: 'add', base: 2, goldStep: 0.05, goldMax: 200, gemStep: 0.2, gemMax: 150, cost: 80, grow: 1.085, gem: 5, gemGrow: 1, fmt: v => 'x' + v.toFixed(3) },
+    superC: { name: '슈퍼 치명타 확률',  tier: 2, kind: 'add', base: 0, goldStep: 0.2, goldMax: 100, gemStep: 0.3, gemMax: 100, cost: 3.2e5,  grow: 1.1, gem: 10, gemGrow: 2, fmt: v => v.toFixed(3) + '%' },
     superD: { name: '슈퍼 치명타 피해',  tier: 2, kind: 'add', base: 20, goldStep: 0.5, goldMax: 200, gemStep: 2, gemMax: 150,   cost: 3.2e5, grow: 1.05, gem: 10, gemGrow: 2, fmt: v => 'x' + fmtNum(v) },
-    ultraC: { name: '울트라 치명타 확률', tier: 3, kind: 'add', base: 0, goldStep: 0.1, goldMax: 100, gemStep: 0.15, gemMax: 100, cost: 1.9e7, grow: 1.1, gem: 20, gemGrow: 3, fmt: v => v.toFixed(1) + '%' },
+    ultraC: { name: '울트라 치명타 확률', tier: 3, kind: 'add', base: 0, goldStep: 0.1, goldMax: 100, gemStep: 0.15, gemMax: 100, cost: 1.9e7, grow: 1.1, gem: 20, gemGrow: 3, fmt: v => v.toFixed(3) + '%' },
     ultraD: { name: '울트라 치명타 피해', tier: 3, kind: 'add', base: 500, goldStep: 10, goldMax: 200, gemStep: 50, gemMax: 150, cost: 1.9e7, grow: 1.05, gem: 20, gemGrow: 3, fmt: v => 'x' + fmtNum(v) },
   },
   tierNames: ['기본', '치명타', '슈퍼 치명타', '울트라 치명타'],
@@ -56,7 +59,7 @@ window.BAL = {
   heroGradeCost: [60, 200, 600, 1800],
   compGradeCost: [5, 15, 40, 100],
   bossShards: [0, 2],
-  compLevelCost: (lv, c) => Math.ceil(BAL.zombieGold(c.chapter, 1) * 12 * Math.pow(1.085, lv)),
+  compLevelCost: (lv, c) => Math.ceil(BAL.zombieGold(c.chapter, 1) * 12 * Math.pow(1.085, BAL.K * lv)),
 
   // Job change: first at hero level 100, second at level 250 (best level ever). Kept through rebirth.
   jobs: {
@@ -123,6 +126,28 @@ window.BAL = {
   ],
 };
 
+// Turn the hand-tuned table above into the big-number version (keeps every ratio, so the pacing stays the same).
+(function scaleBalance() {
+  const { K, M, LV } = BAL, P = Math.pow;
+  for (const s of Object.values(BAL.stats)) {
+    const f = (s.goldMax - 1) / (LV - 1);          // one old level = this many new levels
+    if (s.kind === 'mul') { s.goldStep = P(s.goldStep, f * K); s.gemStep = P(s.gemStep, K); s.base *= M; }
+    else s.goldStep *= f;                            // same max value, just split into finer levels
+    s.cost = 8 * M * P(s.cost / 8, K) * f;          // f: a level is f of an old level, so it costs f as much
+    s.grow = P(s.grow, f * K);
+    s.set2grow = P(BAL.set2.grow, f * K);
+    s.goldMax = LV;
+  }
+  BAL.set2.costJump = P(BAL.set2.costJump, K);
+  for (const m of [BAL.bossMul, BAL.eliteMul]) for (const k in m) m[k] = P(m[k], K);
+  for (const g of BAL.grades) g.mul = +P(g.mul, K).toFixed(2);
+  for (const j of Object.values(BAL.jobs)) { j.atk = +P(j.atk, K).toFixed(2); j.hp = +P(j.hp, K).toFixed(2); }
+  BAL.levelStep = P(BAL.levelStep, K);
+  for (const k of ['atk', 'hp', 'gold', 'idle']) BAL.rStats[k].step = P(BAL.rStats[k].step, K);
+})();
+// Items and titles multiply attack, HP and gold K times as strongly (crit stays as it is).
+function bigMul(stat, v) { return stat === 'crit' ? v : Math.pow(v, BAL.K); }
+
 // ---------- leveled stat helpers ----------
 // Gold track (lv, starts at 1, reset by rebirth): set 1 = Lv.1..goldMax, set 2 = goldMax+1..goldMax*2 (after set 2 opens).
 // Gem track (glv, starts at 0, kept forever): opens for a stat once its gold track has reached goldMax.
@@ -133,7 +158,7 @@ function statValue(key, lv, glv = 0) {
 function goldCostAt(key, lv) {
   const s = BAL.stats[key];
   if (lv < s.goldMax) return Math.ceil(s.cost * Math.pow(s.grow, lv - 1));
-  return Math.ceil(s.cost * Math.pow(s.grow, s.goldMax - 2) * BAL.set2.costJump * Math.pow(BAL.set2.grow, lv - s.goldMax));
+  return Math.ceil(s.cost * Math.pow(s.grow, s.goldMax - 2) * BAL.set2.costJump * Math.pow(s.set2grow, lv - s.goldMax));
 }
 function gemCostAt(key, glv) { const s = BAL.stats[key]; return s.gem + s.gemGrow * glv; }
 function gemValue(key, lv) { return BAL.gemUpgrades[key].per * lv; }
