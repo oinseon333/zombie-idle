@@ -28,6 +28,9 @@ window.UI = {
     };
     spd();
     $('modal').onclick = e => { if (e.target.id === 'modal' && this.modalClosable) this.closeModal(); };
+    $('list').addEventListener('pointerdown', () => { this._press = true; });
+    const release = () => { if (!this._press) return; this._press = false; if (this._dirty) { this._dirty = false; setTimeout(() => this.render(), 30); } };
+    window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release);
     $('list').onclick = e => { const b = e.target.closest('button[data-act]'); if (b && !b.disabled) this.act(b.dataset.act, b.dataset.key); };
     // Sound toggles in the top bar.
     const snd = (id, k, on, off) => { const b = $(id); const show = () => { b.textContent = Sound.pref[k] ? on : off; b.classList.toggle('off', !Sound.pref[k]); };
@@ -42,6 +45,8 @@ window.UI = {
 
   // ---------- tab content ----------
   render() {
+    // While a finger is on the list, wait: redrawing would replace the button under it and the tap would be lost.
+    if (this._press) { this._dirty = true; return; }
     document.querySelectorAll('#tabs button').forEach(b => {
       const on = b.dataset.tab === this.tab;
       b.style.backgroundImage = `url(${on ? ASSETS.ui.btnYellow : ASSETS.ui.btnTab})`;
