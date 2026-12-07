@@ -4,8 +4,8 @@ const BAR_COL = { hero: 0x2bd94f, nurse: 0xffb3d1, cook: 0x8fd3ff, police: 0x3d8
   normal: 0xffd95a, elite: 0xff7a1a, boss: 0xc8102e };
 // Party line-up, front to back, evenly spaced and slightly overlapping. The hero always stands at HERO_X.
 // Size: the tank cook is the biggest, then the axe man; healer and sniper are small.
-const PARTY_ORDER = ['cook', 'strong', 'hero', 'police', 'red', 'hunter', 'nurse'], PARTY_STEP = 16;
-const PARTY_ROWS = [10, -34, 30, -30, 36, -26, 18];   // up / middle / down zig-zag, from the front
+const PARTY_ORDER = ['cook', 'strong', 'hero', 'police', 'red', 'hunter', 'nurse'], PARTY_STEP = 36;
+const PARTY_ROWS = [-36, 54, 4, -50, 46, -18, 30];   // up / middle / down zig-zag, from the front
 const PARTY_SIZE = { cook: 1.95, strong: 1.75, hero: 1.6, police: 1.45, red: 1.45, hunter: 1.2, nurse: 1.2 };
 function partySpot(id) {
   const ids = PARTY_ORDER.filter(k => k === 'hero' || S.comp[k]), n = ids.indexOf(id), i = n - ids.indexOf('hero');
@@ -13,7 +13,7 @@ function partySpot(id) {
   return { x: HERO_X - i * PARTY_STEP, y, scale: PARTY_SIZE[id], depth: y };   // lower on screen = drawn in front
 }
 const STOP = { normal: 42, elite: 46, boss: 66 };
-const W = 720, H = 620, GROUND = 470, HERO_X = 88;
+const W = 720, H = 620, GROUND = 470, HERO_X = 172;
 const BACK_SLOTS = [{ x: 76, y: -14 }, { x: 54, y: 13 }, { x: 34, y: -16 }, { x: 16, y: 15 }];
 const TANK_SLOT = { x: 150, y: 10 }, FRONT_SLOTS = [{ x: 128, y: -12 }];   // the tank stands in front of everyone
 

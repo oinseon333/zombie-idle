@@ -107,7 +107,6 @@ function compDef(id) { return BAL.companions.find(c => c.id === id); }
 function compStats(id) {
   const c = compDef(id), st = S.comp[id], h = heroStats(), M = BAL.compMaxLv;
   const n = st.grade * M + st.lv;                                   // levels over all grades
-  const k = (1 + 0.1 * n) * BAL.grades[st.grade].mul;
   // Specials open at grade 1 and grow with the level; full power only at the top grade, Lv.30.
   const p = st.grade ? ((st.grade - 1) * M + st.lv) / ((BAL.grades.length - 1) * M) : 0;
   const on = st.grade > 0;
@@ -119,7 +118,7 @@ function compStats(id) {
   if (on && c.id === 'red') aspd *= 1 + 0.3 * p;                    // machine gun: fire rate up to +30%
   const r1 = v => Math.round(v * 10) / 10;
   return { share: Math.round(share * 100), atk, aspd,
-    hp: h.hp / jobDef().hp * (c.tank ? 2.5 : c.melee ? 1 : 0.45) * k,   // tanks: weak attack, big HP, stand in front
+    hp: h.hp * c.hpPct / 100,   // HP follows the hero: 80% (sniper) ~ 300% (tank)
     heal: c.healer ? r1(1 + 14 * Math.min(1, n / M)) : 0,           // healer: 1% -> 15% at Lv.30
     aoe: c.healer && on ? r1(0.5 + 5.5 * p) : 0,                     // party-wide heal 0.5% -> 6%
     reflect: c.tank && on ? r1(0.5 + 14.5 * p) : 0,                  // tank: reflects 0.5% -> 15% of damage taken
