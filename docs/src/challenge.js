@@ -21,14 +21,13 @@ class Challenge extends Phaser.Scene {
     // My party: same places as the main battle.
     this.charK = 0.36;   // same small size as the main battle
     this.party = [];
-    const h = this.makeSurvivor(ASSETS.heroSkin, jobDef().weapon, HERO_X, GROUND, 1.6);
+    const hs = partySpot('hero'), h = this.makeSurvivor(ASSETS.heroSkin, jobDef().weapon, hs.x, hs.y, hs.scale);
     h.isHero = true; this.party.push(h);
-    let back = 0, front = 0;
     for (const cd of BAL.companions) {
       if (!S.comp[cd.id]) continue;
-      const slot = cd.melee ? FRONT_SLOTS[front++ % FRONT_SLOTS.length] : BACK_SLOTS[back++ % BACK_SLOTS.length];
-      const s = this.makeSurvivor(cd.skin, cd.weapon, slot.x, GROUND + slot.y, 1.45);
-      s.compId = cd.id; this.party.push(s);
+      const sp = partySpot(cd.id), s = this.makeSurvivor(cd.skin, cd.weapon, sp.x, sp.y, sp.scale);
+      s.setDepth(sp.depth); s.compId = cd.id; this.party.push(s);
+      if (cd.bigWeapon && s.wImg) s.wImg.setScale(cd.bigWeapon);
     }
     this.hero = h;
     this.stats = heroStats();

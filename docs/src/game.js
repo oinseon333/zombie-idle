@@ -2,8 +2,16 @@
 // HP bar colours: the stronger, the deeper the colour.
 const BAR_COL = { hero: 0x2bd94f, nurse: 0xffb3d1, cook: 0x8fd3ff, police: 0x3d8bfd, strong: 0xff9a2e, hunter: 0xa855f7, red: 0xd92b4b,
   normal: 0xffd95a, elite: 0xff7a1a, boss: 0xc8102e };
+// Party line-up, front to back, evenly spaced and slightly overlapping. The hero always stands at HERO_X.
+// Size: the tank cook is the biggest, then the axe man; healer and sniper are small.
+const PARTY_ORDER = ['cook', 'strong', 'hero', 'police', 'red', 'hunter', 'nurse'], PARTY_STEP = 30;
+const PARTY_SIZE = { cook: 1.95, strong: 1.75, hero: 1.6, police: 1.45, red: 1.45, hunter: 1.2, nurse: 1.2 };
+function partySpot(id) {
+  const ids = PARTY_ORDER.filter(k => k === 'hero' || S.comp[k]), i = ids.indexOf(id) - ids.indexOf('hero');
+  return { x: HERO_X - i * PARTY_STEP, y: GROUND + (Math.abs(i) % 2 ? 4 : 0), scale: PARTY_SIZE[id], depth: GROUND - i };
+}
 const STOP = { normal: 42, elite: 46, boss: 66 };
-const W = 720, H = 620, GROUND = 470, HERO_X = 100;
+const W = 720, H = 620, GROUND = 470, HERO_X = 140;
 const BACK_SLOTS = [{ x: 76, y: -14 }, { x: 54, y: 13 }, { x: 34, y: -16 }, { x: 16, y: 15 }];
 const TANK_SLOT = { x: 150, y: 10 }, FRONT_SLOTS = [{ x: 128, y: -12 }];   // the tank stands in front of everyone
 
@@ -127,21 +135,28 @@ class Battle extends Phaser.Scene {
 
   // Add companions that have joined but are not on the field yet.
   syncCompanions() {
-    let back = 0, front = 0;
     for (const c of BAL.companions) {
-      if (!S.comp[c.id]) continue;
-      const exists = this.party.find(p => p.compId === c.id);
-      const slot = c.tank ? TANK_SLOT : c.melee ? FRONT_SLOTS[front++ % FRONT_SLOTS.length] : BACK_SLOTS[back++ % BACK_SLOTS.length];
-      if (exists) continue;
-      const s = this.makeSurvivor(c.skin, c.weapon, slot.x, GROUND + slot.y, 1.45);
+      if (!S.comp[c.id] || this.party.find(p => p.compId === c.id)) continue;
+      const spot = partySpot(c.id);
+      const s = this.makeSurvivor(c.skin, c.weapon, spot.x, spot.y, spot.scale);
       s.compId = c.id;
       s.melee = c.melee; s.healer = !!c.healer; s.healT = 3;
       if (c.bigWeapon && s.wImg) s.wImg.setScale(c.bigWeapon);   // the big fire axe
       const cs = compStats(c.id); s.hpMax = s.hp = cs.hp;
-      s.bar = this.makeBar(slot.x, GROUND + slot.y - s.headTop() + 2, BAR_COL[c.id] || 0x7cf7ff); s.bar.back.setDisplaySize(42, 7); s.bar.fill.setDisplaySize(42, 7).setX(slot.x - 21);
+      s.bar = this.makeBar(spot.x, 0, BAR_COL[c.id] || 0x7cf7ff); s.bar.back.setDisplaySize(42, 7); s.bar.fill.setDisplaySize(42, 7);
       s.bar.set = function (q) { this.fill.displayWidth = 42 * Math.max(0, q); };
+      s.bar.move = function (x, y) { this.back.setPosition(x, y); this.fill.setPosition(x - 21, y); };
       this.party.push(s);
-      this.floatText(slot.x, GROUND - 80, c.name + L(' 합류!', ' joined!'), '#7cf7ff', true);
+      this.floatText(spot.x, GROUND - 80, c.name + L(' 합류!', ' joined!'), '#7cf7ff', true);
+    }
+    this.layoutParty();
+  }
+  // Put everyone on their spot (spots shift when a new companion joins), with the HP bar just above the head.
+  layoutParty() {
+    for (const p of this.party) {
+      const sp = partySpot(p.isHero ? 'hero' : p.compId);
+      p.setPosition(sp.x, sp.y).setScale(sp.scale * (this.charK || 0.72)).setDepth(sp.depth);
+      if (p.bar) p.bar.move(sp.x, sp.y - p.headTop() + 2);
     }
   }
   // The front line: the furthest-forward member still standing (zombies stop there and hit that one).
