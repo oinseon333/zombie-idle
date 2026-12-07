@@ -5,7 +5,7 @@ const BAR_COL = { hero: 0x2bd94f, nurse: 0xffb3d1, cook: 0x8fd3ff, police: 0x3d8
 // Party line-up, front to back, evenly spaced and slightly overlapping. The hero always stands at HERO_X.
 // Size: the tank cook is the biggest, then the axe man; healer and sniper are small.
 const PARTY_ORDER = ['cook', 'strong', 'hero', 'police', 'red', 'hunter', 'nurse'], PARTY_STEP = 34;
-const PARTY_ROWS = [6, -16, 12, -14, 16, -12, 8];   // up / middle / down zig-zag, from the front
+const PARTY_ROWS = [8, -26, 22, -24, 28, -20, 14];   // up / middle / down zig-zag, from the front
 const PARTY_SIZE = { cook: 1.95, strong: 1.75, hero: 1.6, police: 1.45, red: 1.45, hunter: 1.2, nurse: 1.2 };
 function partySpot(id) {
   const ids = PARTY_ORDER.filter(k => k === 'hero' || S.comp[k]), n = ids.indexOf(id), i = n - ids.indexOf('hero');
