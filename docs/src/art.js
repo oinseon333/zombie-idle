@@ -604,7 +604,7 @@ window.Art = (() => {
     can: g => { C.shape(g, C.rect(12, 10, 24, 32, 4), '#c9ced6'); C.shape(g, C.rect(12, 18, 24, 14, 1), '#d84a3a', { lw: 2 }); },
     trophy: g => { C.shape(g, C.poly([[12, 8], [36, 8], [34, 24], [24, 30], [14, 24]]), '#f3c33a', { lw: 3 }); C.shape(g, C.rect(20, 30, 8, 8, 1), '#d8a03a', { lw: 2 }); C.shape(g, C.rect(12, 38, 24, 6, 2), '#7a5a3a', { lw: 3 }); },
     coin: g => { C.shape(g, C.ellipse(24, 24, 20, 20), '#c9ced6', { lineColor: '#4a4e57', lw: 3 }); C.shape(g, C.ellipse(24, 22, 9, 9), '#f4f1e8', { lw: 2 }); dot(g, 21, 22, 2, 2); dot(g, 27, 22, 2, 2); C.line(g, [[20, 30], [28, 30]], INK, 2, false); },
-    key: g => { C.shape(g, C.poly([[32.0, 13.0], [37.0, 26.1], [51.0, 26.8], [40.1, 35.6], [43.8, 49.2], [32.0, 41.5], [20.2, 49.2], [23.9, 35.6], [13.0, 26.8], [27.0, 26.1]]), '#8fd0ff', { lw: 3 }); C.shape(g, C.ellipse(28, 28, 3, 3), '#ffffff', { lw: 0 }); },   // tower star (internal name kept)
+    key: g => { C.shape(g, C.poly([[24.0, 4.0], [29.3, 17.7], [44.0, 18.5], [32.6, 27.8], [36.3, 42.0], [24.0, 34.0], [11.7, 42.0], [15.4, 27.8], [4.0, 18.5], [18.7, 17.7]]), '#8fd0ff', { lw: 3 }); C.shape(g, C.ellipse(20, 20, 3, 3), '#ffffff', { lw: 0 }); },   // tower star (internal name kept)
     tower: g => { C.shape(g, C.poly([[14, 44], [18, 14], [30, 14], [34, 44]]), '#9a8a7a'); for (const x of [14, 22, 30]) C.shape(g, C.rect(x, 6, 6, 9, 1), '#9a8a7a', { lw: 2 }); C.shape(g, C.rect(21, 30, 7, 14, 3), '#3a2a2a', { lw: 2 }); },
     crown: g => { C.shape(g, C.poly([[6, 38], [8, 14], [17, 26], [24, 8], [31, 26], [40, 14], [42, 38]]), '#f3c33a', { lw: 3 }); dot(g, 24, 30, 4, 4, '#e03a3a'); },
   };
