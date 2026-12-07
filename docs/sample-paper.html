@@ -182,7 +182,7 @@ function tearApart(a) {
     { cut: [H, V], keep: g => { g.moveTo(-P, h + P); H.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(w + P, h + P); }, side: g => { V.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(-P, h + P); g.lineTo(-P, -P); } },
     { cut: [H, V], keep: g => { g.moveTo(-P, h + P); H.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(w + P, h + P); }, side: g => { V.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(w + P, h + P); g.lineTo(w + P, -P); } },
   ];
-  const dirs = [[rnd(-30, 30), -170, rnd(-1.2, 1.2)], [-70, -90, -1.6], [80, -100, 1.6]];
+  const dirs = [[rnd(40, 120), -260, rnd(-3, 3)], [rnd(-20, 60), -140, -4], [rnd(120, 200), -160, 4]];   // blown back and up right away
   shapes.forEach((sh, i) => {
     const p = mk(w, h), g = p.getContext('2d');
     g.save(); g.beginPath(); sh.keep(g); g.closePath(); g.clip();
@@ -200,9 +200,13 @@ function tearApart(a) {
     const ox = sh.side ? (i === 1 ? vx * 0.5 : (vx + w) / 2) : w / 2, oy = sh.side ? (hy + h) / 2 : hy * 0.6;
     const d = dirs[i];
     bits.push({ img: p, ox, oy, x: a.x + (ox - w / 2) * s, y: a.y + (oy - h) * s, s, vx: d[0], vy: d[1], rot: 0, vr: d[2],
-      flip: 0, vf: rnd(2.5, 4.5) * (i === 1 ? -1 : 1), hold: 0.18, sway: rnd(0, 6), life: 2.2, max: 2.2, leaf: true });
+      flip: 0, vf: rnd(2.5, 4.5) * (i === 1 ? -1 : 1), hold: 0, sway: rnd(0, 6), life: 0.55, max: 0.55, leaf: true, haze: true });
   });
-  for (let i = 0; i < 6; i++) chips(a.x + rnd(-w, w) * s * 0.3, a.y - hy * s + rnd(-8, 8));
+  for (let i = 0; i < 10; i++) chips(a.x + rnd(-w, w) * s * 0.3, a.y - hy * s + rnd(-30, 30));
+  // a soft white puff where the paper burst
+  const pf = mk(120, 120), pg = pf.getContext('2d'), rg = pg.createRadialGradient(60, 60, 0, 60, 60, 60);
+  rg.addColorStop(0, 'rgba(255,253,245,0.9)'); rg.addColorStop(1, 'rgba(255,253,245,0)'); pg.fillStyle = rg; pg.fillRect(0, 0, 120, 120);
+  bits.push({ img: pf, x: a.x, y: a.y - h * s * 0.5, s: s * 1.2, vx: 0, vy: 0, rot: 0, vr: 0, flip: 0, vf: 0, life: 0.45, max: 0.45, puff: true });
 }
 // Small paper chips when a bullet hits.
 function chips(x, y) { for (let i = 0; i < 5; i++) { const p = mk(10, 8), g = p.getContext('2d'); g.fillStyle = ['#fbf8f1', '#7fb069', '#e9e2d0'][i % 3]; g.beginPath(); g.moveTo(0, rnd(0, 3)); g.lineTo(10, 0); g.lineTo(rnd(6, 10), 8); g.lineTo(0, 7); g.fill();
@@ -230,6 +234,7 @@ function frame(now) {
   for (const a of actors) a.wob = Math.max(0, a.wob - dt * 1.6);
   for (const p of bits) {
     p.life -= dt; const ground = fighting ? 0 : 90 * 1.25;
+    if (p.puff) { p.x -= ground * dt; continue; }
     if (p.leaf && p.hold > 0) {                      // the rip: pieces pull apart a little, still standing
       p.hold -= dt; p.x += p.vx * 0.15 * dt - ground * dt; p.rot += p.vr * 0.6 * dt; continue;
     }
@@ -257,9 +262,14 @@ function frame(now) {
   for (const b of bullets) { const k = Math.min(1, b.t), x = b.x + (b.tx - b.x) * k, y = b.y + (b.ty - b.y) * k;
     ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 18, y); ctx.lineTo(x, y); ctx.stroke(); }
   for (const p of bits) {
-    ctx.save(); ctx.globalAlpha = Math.min(1, p.life / 0.6); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    if (p.puff) {                                     // the puff grows and fades
+      const k = 1 - p.life / p.max; ctx.save(); ctx.globalAlpha = (1 - k) * 0.9; ctx.translate(p.x, p.y); ctx.scale(p.s * (0.8 + k * 1.6), p.s * (0.8 + k * 1.6));
+      ctx.drawImage(p.img, -60, -60); ctx.restore(); continue;
+    }
+    ctx.save(); ctx.globalAlpha = p.haze ? Math.max(0, p.life / p.max) : Math.min(1, p.life / 0.6); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    if (p.haze) ctx.filter = `blur(${((1 - p.life / p.max) * 6).toFixed(1)}px)`;   // goes hazy as it flies off
     const fx = Math.cos(p.flip);                       // paper turning over in the air
-    ctx.scale((Math.abs(fx) < 0.12 ? 0.12 * Math.sign(fx || 1) : fx) * p.s, p.s); if (fx < 0) ctx.filter = 'brightness(0.8)';
+    ctx.scale((Math.abs(fx) < 0.12 ? 0.12 * Math.sign(fx || 1) : fx) * p.s, p.s); if (fx < 0) ctx.filter = (ctx.filter === 'none' ? '' : ctx.filter + ' ') + 'brightness(0.8)';
     ctx.drawImage(p.img, -(p.ox ?? p.img.width / 2), -(p.oy ?? p.img.height / 2)); ctx.restore();
   }
   for (const L of LAYERS.filter(l => l.front)) drawLayer(L);
