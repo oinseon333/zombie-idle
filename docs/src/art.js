@@ -1,0 +1,453 @@
+// Original crayon art, drawn from code with Crayon. No outside images are used anywhere in the game.
+// Characters are made of parts (legs, body, head, arms, weapon) so they can be animated.
+window.Art = (() => {
+  const C = Crayon, INK = '#2a1d14', SHADE = 'rgba(30,15,40,0.38)';
+  const part = (w, h, ax, ay, draw, m = 1) => {
+    const c = C.canvas(w * m, h * m), g = c.getContext('2d');
+    g.scale(m, m); draw(g);
+    return { c, ax: ax * m, ay: ay * m };
+  };
+  const shade = (g, pts, col = SHADE) => C.fill(g, C.poly(pts), col, { base: 0.3, grain: 0.8 });
+  const dot = (g, x, y, rx, ry, col = INK) => C.shape(g, C.ellipse(x, y, rx, ry, 0.1, 12), col, { line: false, base: 1, grain: 0.3 });
+
+  // ================= people =================
+  // o: { skin, hair, long, bald, hat:{type,c,c2}, top, pants, shoes, scarf, wide, tank, cross, badge, apron, vest, beard, mustache, old }
+  function person(o, seed) {
+    C.setSeed(seed);
+    const S = o.skin, sleeve = o.tank ? S : o.top;
+    const leg = part(30, 50, 15, 4, g => {
+      C.shape(g, C.rect(7, 2, 16, 32, 4), o.pants);
+      C.shape(g, C.rect(3, 30, 25, 15, 6), o.shoes || '#6b4226');
+      C.line(g, [[4, 42], [27, 42]], INK, 3, false);
+    });
+    const body = part(80, 70, 40, 64, g => {
+      const wd = o.wide ? 6 : 0;
+      C.shape(g, C.poly([[16 - wd, 10], [64 + wd, 10], [70 + wd / 2, 62], [10 - wd / 2, 62]]), o.top);
+      if (o.tank) { C.shape(g, C.ellipse(22 - wd, 16, 9, 8), S, { lw: 3 }); C.shape(g, C.ellipse(58 + wd, 16, 9, 8), S, { lw: 3 }); C.line(g, [[30, 12], [40, 22], [50, 12]], INK, 3, false); }
+      if (o.vest) { C.shape(g, C.poly([[14 - wd, 12], [30, 12], [28, 62], [10 - wd, 62]]), o.vest, { lw: 3 }); C.shape(g, C.poly([[50, 12], [66 + wd, 12], [70 + wd, 62], [52, 62]]), o.vest, { lw: 3 }); }
+      if (o.apron) C.shape(g, C.poly([[24, 26], [56, 26], [60, 62], [20, 62]]), o.apron, { lw: 3 });
+      shade(g, [[17 - wd, 14], [28, 14], [26, 60], [12 - wd, 60]]);
+      if (!o.tank && !o.apron) C.line(g, [[40, 14], [40, 60]], 'rgba(40,30,20,.55)', 3, false);
+      if (o.cross) { C.shape(g, C.rect(46, 24, 14, 5, 1), '#e03a3a', { lw: 2 }); C.shape(g, C.rect(50.5, 19.5, 5, 14, 1), '#e03a3a', { lw: 2 }); }
+      if (o.badge) C.shape(g, C.poly([[54, 22], [57, 28], [63, 28], [58, 32], [60, 38], [54, 34], [48, 38], [50, 32], [45, 28], [51, 28]], 0.6), '#f2c84a', { lw: 2 });
+      if (o.scarf) { C.shape(g, C.ellipse(40, 12, 30, 9, 0.08), o.scarf); C.shape(g, C.poly([[52, 14], [64, 16], [60, 38], [52, 34]]), o.scarf, { lw: 3 }); }
+    });
+    const head = part(110, 130, 52, 122, g => { g.translate(0, 24); drawPersonHead(g, o); });
+    const armF = part(60, 44, 12, 14, g => {
+      C.shape(g, C.rect(2, 4, 38, o.wide ? 20 : 18, 9), sleeve);
+      C.shape(g, C.ellipse(46, 16, 9, 9), S, { lw: 3 });
+    });
+    const armB = part(50, 34, 10, 12, g => {
+      C.shape(g, C.rect(2, 4, 30, 16, 8), o.tank ? S : o.top);
+      shade(g, [[4, 6], [30, 6], [30, 18], [4, 18]]);
+      C.shape(g, C.ellipse(36, 13, 8, 8), S, { lw: 3 });
+    });
+    return { kind: 'person', parts: { leg, body, head, armF, armB } };
+  }
+  function drawPersonHead(g, o) {
+    const S = o.skin, H = o.hat || { type: 'none' }, t = H.type;
+    if (o.long) C.shape(g, C.poly([[20, 40], [40, 20], [70, 24], [76, 50], [70, 104], [44, 110], [14, 96]]), o.hair);
+    if (t === 'hood') C.shape(g, C.ellipse(50, 56, 46, 46), H.c);
+    C.shape(g, C.ellipse(26, 62, 8, 10), S, { lw: 3 });
+    C.shape(g, C.ellipse(54, 60, 38, 36, 0.04), S);
+    shade(g, [[22, 50], [34, 30], [36, 60], [32, 90], [24, 80]], 'rgba(170,90,60,0.4)');
+    if (o.beard) C.shape(g, C.poly([[30, 72], [50, 84], [74, 84], [92, 72], [86, 96], [56, 104], [34, 94]]), o.beard, { lw: 3 });
+    if (t === 'none' && !o.bald) C.shape(g, C.poly([[16, 52], [18, 30], [36, 14], [64, 12], [86, 22], [92, 38], [74, 30], [58, 34], [40, 30], [28, 44]]), o.hair || '#3b2a1e');
+    if (o.bald) C.scribble(g, 46, 30, 18, 4, 'rgba(255,255,255,.6)', 3, 3);
+    if (t === 'beanie') {
+      C.shape(g, C.poly([[14, 44], [16, 22], [34, 8], [62, 4], [84, 14], [96, 34], [96, 46]]), H.c);
+      C.shape(g, C.rect(10, 34, 90, 16, 8), H.c2 || H.c);
+      C.shape(g, C.ellipse(58, 6, 10, 9), H.c3 || '#f6d04d', { lw: 3 });
+    } else if (t === 'cap') {
+      C.shape(g, C.poly([[16, 46], [20, 22], [40, 8], [66, 8], [86, 20], [92, 42]]), H.c);
+      C.shape(g, C.poly([[78, 36], [110, 40], [108, 50], [76, 46]]), H.c, { lw: 3 });
+      C.shape(g, C.ellipse(62, 24, 7, 7), H.c2 || '#f2c84a', { lw: 2 });
+    } else if (t === 'chef') {
+      C.shape(g, C.rect(18, 22, 74, 22, 6), '#ffffff');
+      for (const [x, y, r] of [[30, 6, 16], [55, -6, 20], [80, 6, 16]]) C.shape(g, C.ellipse(x, y, r, r), '#ffffff', { lw: 3 });
+    } else if (t === 'nursecap') {
+      C.shape(g, C.poly([[16, 52], [18, 30], [36, 16], [64, 14], [86, 24], [92, 40], [70, 32], [40, 34]]), o.hair);
+      C.shape(g, C.poly([[34, 22], [74, 18], [70, 2], [40, 4]]), '#ffffff', { lw: 3 });
+      C.shape(g, C.rect(51, 6, 6, 12, 1), '#e03a3a', { line: false, base: 1 });
+      C.shape(g, C.rect(48, 9, 12, 6, 1), '#e03a3a', { line: false, base: 1 });
+    } else if (t === 'hunter') {
+      C.shape(g, C.ellipse(56, 30, 52, 9), H.c);
+      C.shape(g, C.poly([[24, 30], [30, 6], [54, 0], [78, 6], [86, 30]]), H.c);
+      C.shape(g, C.rect(26, 22, 60, 8, 3), H.c2 || '#3b2a1e', { lw: 2 });
+    } else if (t === 'bandana') {
+      C.shape(g, C.poly([[16, 52], [18, 30], [36, 14], [64, 12], [86, 22], [92, 38], [80, 30], [40, 30]]), o.hair);
+      C.shape(g, C.rect(14, 30, 82, 13, 6), H.c);
+      C.shape(g, C.poly([[16, 36], [0, 30], [4, 48]]), H.c, { lw: 3 });
+    } else if (t === 'helmet') {
+      C.shape(g, C.poly([[12, 50], [14, 26], [34, 8], [62, 4], [86, 14], [98, 36], [98, 50]]), H.c);
+      C.line(g, [[14, 46], [98, 46]], INK, 4, false);
+      C.line(g, [[30, 54], [36, 86]], '#3b3b2b', 3, false);
+    } else if (t === 'hood') {
+      C.line(g, C.ellipse(56, 58, 40, 38), 'rgba(0,0,0,.4)', 3);
+    }
+    if (o.old) {
+      C.line(g, [[60, 62], [72, 62]], INK, 4, false); C.line(g, [[80, 62], [92, 62]], INK, 4, false);
+      C.line(g, [[58, 52], [72, 50]], '#aaaaaa', 4, false); C.line(g, [[80, 50], [94, 52]], '#aaaaaa', 4, false);
+    } else {
+      dot(g, 66, 62, 5.5, 7.5); dot(g, 86, 62, 5.5, 7.5);
+      C.line(g, [[58, 52], [72, 54]], INK, 3, false); C.line(g, [[80, 54], [92, 52]], INK, 3, false);
+    }
+    if (o.mustache) C.shape(g, C.poly([[66, 74], [80, 72], [92, 76], [80, 80]]), '#4a3020', { lw: 2 });
+    if (!o.beard) C.line(g, [[72, 82], [80, 83], [86, 80]], INK, 3, false);
+    C.fill(g, C.ellipse(90, 74, 6, 3), '#f4a0a0', { base: 0.25, grain: 0.95 });
+  }
+
+  // ================= weapons =================
+  // Each weapon is drawn so its grip sits at (ax, ay); it attaches to the front hand.
+  const GUN = '#3a3d44', GUN2 = '#4a4e57', WOOD = '#8a5a2a', STEEL = '#c9ced6';
+  function weapon(kind, seed) {
+    C.setSeed(seed);
+    const W = {
+      pistol: () => part(70, 40, 10, 14, g => { C.shape(g, C.poly([[6, 12], [20, 12], [16, 36], [2, 36]]), GUN); C.shape(g, C.rect(0, 2, 56, 13, 3), GUN2); }),
+      revolver: () => part(76, 40, 10, 14, g => { C.shape(g, C.poly([[4, 12], [18, 12], [14, 36], [0, 36]]), WOOD); C.shape(g, C.ellipse(24, 10, 9, 8), GUN); C.shape(g, C.rect(30, 4, 40, 10, 3), GUN2); }),
+      smg: () => part(90, 46, 16, 16, g => { C.shape(g, C.poly([[12, 14], [24, 14], [20, 38], [8, 38]]), GUN); C.shape(g, C.rect(30, 14, 10, 24, 2), GUN); C.shape(g, C.rect(0, 2, 76, 15, 4), GUN2); }),
+      rifle: () => part(130, 50, 34, 18, g => { C.shape(g, C.poly([[0, 8], [26, 4], [28, 22], [2, 28]]), '#4a4038'); C.shape(g, C.rect(20, 4, 92, 16, 4), GUN2); C.shape(g, C.poly([[48, 18], [60, 18], [64, 44], [52, 44]]), GUN); C.shape(g, C.rect(108, 8, 20, 6, 2), GUN); }),
+      sniper: () => part(160, 50, 38, 18, g => { C.shape(g, C.poly([[0, 8], [30, 4], [32, 22], [2, 30]]), WOOD); C.shape(g, C.rect(24, 6, 128, 12, 4), GUN2); C.shape(g, C.rect(52, 0, 40, 9, 4), GUN); C.shape(g, C.ellipse(92, 4, 5, 6), '#7fd0ff', { lw: 2 }); }),
+      shotgun: () => part(130, 46, 30, 16, g => { C.shape(g, C.poly([[0, 8], [26, 4], [28, 22], [2, 28]]), WOOD); C.shape(g, C.rect(22, 4, 100, 10, 3), GUN2); C.shape(g, C.rect(60, 14, 40, 9, 3), WOOD); }),
+      mg: () => part(150, 64, 36, 22, g => { C.shape(g, C.poly([[0, 10], [26, 6], [28, 26], [2, 32]]), GUN); C.shape(g, C.rect(22, 6, 116, 20, 5), GUN2); C.shape(g, C.rect(44, 24, 30, 24, 4), '#6b6b3a'); C.line(g, [[110, 26], [104, 46]], GUN, 4, false); C.line(g, [[118, 26], [124, 46]], GUN, 4, false); }),
+      knife: () => part(80, 30, 10, 15, g => { C.shape(g, C.rect(0, 9, 22, 10, 3), WOOD); C.shape(g, C.poly([[22, 6], [66, 10], [74, 16], [22, 22]]), STEEL); }),
+      axe: () => part(110, 70, 12, 46, g => { C.shape(g, C.rect(0, 40, 92, 10, 4), WOOD); C.shape(g, C.poly([[70, 30], [100, 8], [108, 40], [100, 62], [70, 56]]), '#d84a3a'); C.shape(g, C.poly([[98, 10], [108, 40], [100, 60]]), STEEL, { lw: 2 }); }),
+      sword: () => part(140, 30, 14, 15, g => { C.shape(g, C.rect(0, 9, 28, 11, 3), '#2c2c34'); C.shape(g, C.ellipse(30, 15, 4, 11), '#c9a04a', { lw: 2 }); C.shape(g, C.poly([[34, 9], [126, 11], [136, 15], [34, 21]]), STEEL); }),
+      chainsaw: () => part(150, 60, 20, 30, g => { C.shape(g, C.rect(0, 14, 50, 32, 8), '#e8862a'); C.shape(g, C.poly([[48, 20], [140, 22], [146, 30], [140, 38], [48, 40]]), STEEL); for (let x = 54; x < 140; x += 10) C.line(g, [[x, 19], [x + 5, 15]], INK, 2, false); }),
+      bat: () => part(120, 30, 10, 15, g => { C.shape(g, C.poly([[0, 11], [40, 10], [112, 6], [118, 15], [112, 24], [40, 20], [0, 19]]), '#c8935a'); }),
+      none: () => part(10, 10, 5, 5, () => {}),
+    };
+    return (W[kind] || W.pistol)();
+  }
+  // Muzzle position (from the grip) for the flash, per gun.
+  const MUZZLE = { pistol: [48, -6], revolver: [62, -8], smg: [68, -8], rifle: [96, -8], sniper: [116, -6], shotgun: [94, -6], mg: [104, -6] };
+  function weaponKind(id) {
+    if (!id || id === '1fist') return 'none';
+    const map = { gunb_pistol: 'pistol', gunb_bbgun: 'pistol', gunb_revolver: 'revolver', gunb_submachinegun: 'smg', guna_m4: 'rifle', guna_catgun: 'rifle',
+      guna_snipe: 'sniper', guna_shotgun: 'shotgun', guna_mg: 'mg', wq_kitchenknife: 'knife', wq_surgicalknife: 'knife', wq_fireaxe: 'axe', wq_woodcutter: 'axe',
+      wq_mattock: 'axe', wq_samuraisword: 'sword', wq_sword: 'sword', wq_machete: 'sword', wq_clz: 'chainsaw' };
+    return map[id] || (id.startsWith('wq_') ? 'bat' : 'pistol');
+  }
+
+  // ================= zombies =================
+  // o: { skin, shirt, pants, hair, eye: 'mixed'|'big'|'hollow', hat:{type,c}, tie, coat, wide, fat, claw, spikes, apron, visor }
+  function zombie(o, seed, m = 1) {
+    C.setSeed(seed);
+    const S = o.skin;
+    const leg = part(34, 52, 17, 4, g => {
+      C.shape(g, C.poly([[8, 2], [26, 2], [27, 26], [22, 31], [18, 26], [12, 32], [7, 26]]), o.pants);
+      C.shape(g, C.rect(3, 30, 26, 14, 6), S);
+    }, m);
+    const body = part(96, 84, 48, 76, g => {
+      const wd = o.wide ? 8 : 0;
+      if (o.fat) {
+        C.shape(g, C.ellipse(48, 46, 46, 36), o.shirt);
+        C.shape(g, C.ellipse(42, 56, 26, 20), S, { lw: 3 });
+        C.line(g, [[30, 52], [38, 58], [32, 62], [40, 66]], '#6a2a2a', 3, false);
+        shade(g, [[6, 40], [20, 18], [22, 70], [10, 66]]);
+      } else {
+        C.shape(g, C.poly([[22 - wd, 18], [74 + wd, 22], [76 + wd, 62], [68, 70], [60, 62], [50, 72], [40, 62], [30, 71], [20 - wd, 62]]), o.shirt);
+        if (o.coat) C.shape(g, C.poly([[20 - wd, 18], [34, 18], [30, 82], [14, 80]]), o.coat, { lw: 3 });
+        if (o.apron) C.shape(g, C.poly([[30, 30], [66, 30], [70, 74], [26, 74]]), o.apron, { lw: 3 });
+        if (o.tie) C.shape(g, C.poly([[46, 22], [52, 22], [54, 46], [49, 52], [44, 46]]), o.tie, { lw: 2 });
+        shade(g, [[23 - wd, 20], [35, 21], [33, 66], [21 - wd, 64]]);
+        C.scribble(g, 48, 34, 14, 10, '#8a3b2a', 5, 4);
+      }
+      if (o.spikes) for (let i = 0; i < 4; i++) C.shape(g, C.poly([[28 + i * 14, 20], [34 + i * 14, 2], [40 + i * 14, 20]]), '#e8e2cf', { lw: 2 });
+    }, m);
+    const head = part(110, 120, 56, 110, g => {
+      g.translate(0, 12);
+      C.shape(g, C.ellipse(56, 58, 38, 38, 0.06), S);
+      shade(g, [[24, 44], [36, 26], [34, 60], [36, 92], [24, 78]], 'rgba(30,50,20,0.4)');
+      const H = o.hat || {};
+      if (o.hair) C.scribble(g, 26, 16, 60, 18, o.hair, 9, 6);
+      if (H.type === 'cap') { C.shape(g, C.poly([[18, 40], [22, 18], [44, 6], [70, 8], [90, 24], [92, 40]]), H.c); C.shape(g, C.poly([[2, 36], [26, 34], [26, 44], [0, 46]]), H.c, { lw: 3 }); }
+      if (H.type === 'helmet') { C.shape(g, C.poly([[14, 48], [16, 22], [38, 4], [70, 4], [92, 20], [98, 48]]), H.c); C.line(g, [[14, 44], [98, 44]], INK, 4, false); }
+      if (!H.type) { C.line(g, [[44, 30], [70, 34]], '#4a6a3a', 3, false); for (const x of [50, 56, 62]) C.line(g, [[x, 27], [x - 1, 37]], '#4a6a3a', 2, false); }
+      if (o.eye === 'hollow') { dot(g, 36, 58, 9, 10, '#1a1414'); dot(g, 64, 56, 9, 10, '#1a1414'); dot(g, 36, 58, 2.5, 2.5, '#ff5a3a'); dot(g, 64, 56, 2.5, 2.5, '#ff5a3a'); }
+      else if (o.eye === 'big') { C.shape(g, C.ellipse(36, 58, 12, 12), '#fbf6e4', { lw: 3 }); C.shape(g, C.ellipse(66, 56, 11, 11), '#fbf6e4', { lw: 3 }); dot(g, 32, 60, 3.5, 3.5); dot(g, 62, 58, 3, 3); }
+      else { C.shape(g, C.ellipse(38, 58, 13, 13, 0.06), '#fbf6e4', { lw: 3 }); dot(g, 34, 60, 3.5, 3.5); C.line(g, [[60, 50], [72, 62]], INK, 4, false); C.line(g, [[72, 50], [60, 62]], INK, 4, false); }
+      if (o.visor) C.fill(g, C.rect(12, 44, 64, 24, 6), 'rgba(140,200,230,0.55)', { base: 0.6 });
+      C.shape(g, C.poly([[24, 76], [56, 74], [52, 88], [28, 90]]), '#4a1f1f', { lw: 3 });
+      C.shape(g, C.poly([[30, 76], [36, 76], [33, 82]]), '#fbf6e4', { line: false, base: 1 });
+      C.shape(g, C.poly([[44, 75], [50, 75], [47, 81]]), '#fbf6e4', { line: false, base: 1 });
+    }, m);
+    const arm = front => {
+      const big = o.claw && front;
+      return part(big ? 130 : 100, big ? 60 : 36, big ? 118 : 88, 14, g => {
+        if (big) {
+          C.shape(g, C.poly([[70, 4], [126, 4], [128, 26], [100, 30], [80, 26]]), o.shirt);
+          C.shape(g, C.ellipse(56, 26, 30, 22), S);
+          for (let i = 0; i < 4; i++) C.shape(g, C.poly([[34, 12 + i * 10], [2, 4 + i * 14], [30, 22 + i * 10]]), '#efe6cf', { lw: 2 });
+          return;
+        }
+        C.shape(g, C.poly([[50, 4], [92, 4], [94, 22], [70, 24], [64, 18], [56, 24], [48, 20]]), o.coat || o.shirt);
+        C.shape(g, C.rect(14, 6, 42, 14, 7), S);
+        for (let i = 0; i < 3; i++) C.line(g, [[16, 8 + i * 5], [4, 6 + i * 6]], INK, 3, false);
+        if (!front) shade(g, [[14, 6], [92, 6], [92, 20], [14, 20]]);
+      }, m);
+    };
+    return { kind: 'zombie', parts: { leg, body, head, armF: arm(true), armB: arm(false) }, m };
+  }
+
+  // ================= character catalog =================
+  const PEOPLE = {
+    soldier: { skin: '#f2c9a0', hair: '#6b3f1f', hat: { type: 'beanie', c: '#e8862a', c2: '#f09a3a' }, top: '#76863f', pants: '#4d5c3b', scarf: '#d9452b' },
+    nurse: { skin: '#f6d3b3', hair: '#d9708a', long: true, hat: { type: 'nursecap' }, top: '#f4b6c8', pants: '#e89ab0', shoes: '#f4f1e8', cross: true },
+    cook: { skin: '#efc49a', hat: { type: 'chef' }, top: '#f4f1e8', pants: '#3d3d48', apron: '#dfe6ee', mustache: true },
+    police: { skin: '#e8bb8f', hat: { type: 'cap', c: '#283a66', c2: '#f2c84a' }, top: '#4f6fae', pants: '#283a66', shoes: '#1f1f26', badge: true },
+    strongblack: { skin: '#8a5a3a', bald: true, top: '#e33b3b', pants: '#2c2c34', shoes: '#1f1f26', wide: true, tank: true },
+    man5: { skin: '#e0b48c', hat: { type: 'hunter', c: '#7a5a2a' }, top: '#c9b48a', vest: '#6b5a2e', pants: '#5a4a3a', beard: '#e6e2da', old: true },
+    woman5: { skin: '#f1c7a2', hair: '#c8321e', long: true, hat: { type: 'bandana', c: '#2c2c2c' }, top: '#2f3a2f', pants: '#3b3b2b', shoes: '#1f1f26' },
+    r1: { skin: '#f0c8a0', hat: { type: 'hood', c: '#5a6a8a' }, top: '#5a6a8a', pants: '#2c2c34' },
+    r2: { skin: '#d9a77a', hair: '#1e1a18', top: '#c94a3a', pants: '#3b4a6a' },
+    r3: { skin: '#f6d3b3', hair: '#e8c45a', long: true, top: '#6ab0a0', pants: '#4a4a5a' },
+    r4: { skin: '#b07a52', hat: { type: 'cap', c: '#2f6a3a', c2: '#ffffff' }, top: '#e8b23a', pants: '#3a3a3a' },
+    r5: { skin: '#f2c9a0', hat: { type: 'helmet', c: '#5a6a4a' }, top: '#6a7a4a', pants: '#4a5a3a', vest: '#3e4a30' },
+    r6: { skin: '#e8bb8f', hair: '#7a3a8a', top: '#3a3a4a', pants: '#2a2a33', scarf: '#9a5ad8' },
+    r7: { skin: '#c88f62', hat: { type: 'beanie', c: '#3a6ab0', c2: '#4a7ac0', c3: '#ffffff' }, top: '#a0a0a8', pants: '#2c3a5a' },
+    r8: { skin: '#f6d3b3', hair: '#3b2a1e', long: true, hat: { type: 'bandana', c: '#d84a6a' }, top: '#f4f1e8', pants: '#5a7aa0' },
+  };
+  const ZOMBIES = {
+    z1: { skin: '#8fb46a', shirt: '#8db4cc', pants: '#4b5b78', hair: '#3b3530' },
+    z2: { skin: '#a3b08a', shirt: '#f0ece0', pants: '#3a3a44', tie: '#c83a3a', hair: '#2a2420', eye: 'big' },
+    z3: { skin: '#9cbf7a', shirt: '#e3b23c', pants: '#4a5f8a', hair: '#5a3a1a' },
+    z4: { skin: '#b5c49a', shirt: '#9ad0c0', coat: '#f4f4ee', pants: '#5a6a6a', hair: '#8a8a8a', eye: 'hollow' },
+    z5: { skin: '#8fae74', shirt: '#3a4a7a', pants: '#2a3050', hat: { type: 'cap', c: '#283a66' } },
+    z6: { skin: '#93a86a', shirt: '#f07a2a', pants: '#4a4a3a', hat: { type: 'helmet', c: '#f2c84a' }, eye: 'big' },
+    z7: { skin: '#a9bd85', shirt: '#c83a4a', pants: '#7a2a3a', hair: '#2a1a14', eye: 'hollow' },
+    z8: { skin: '#9aaa7a', shirt: '#7a8a5a', pants: '#3a3a2a', hair: '#4a3a2a', wide: true },
+    e1: { skin: '#7f9f64', shirt: '#2f3540', pants: '#20242c', hat: { type: 'helmet', c: '#20242c' }, visor: true, wide: true, eye: 'hollow' },
+    e2: { skin: '#8a9f6a', shirt: '#e8c43a', pants: '#6a5a2a', hat: { type: 'helmet', c: '#d83a2a' }, wide: true, eye: 'big' },
+    e3: { skin: '#a0a872', shirt: '#d8d2c0', apron: '#e8e2d0', pants: '#3a3a3a', wide: true, eye: 'hollow' },
+    b1: { skin: '#9a7aa8', shirt: '#6a5a7a', pants: '#3a2a4a', fat: true, eye: 'hollow' },
+    b2: { skin: '#a86a5a', shirt: '#4a3a3a', pants: '#2a2020', claw: true, eye: 'hollow', hair: '#1a1010' },
+    b3: { skin: '#8a8f92', shirt: '#4a4f52', pants: '#2a2c2e', spikes: true, wide: true, eye: 'hollow' },
+  };
+
+  // ================= backgrounds =================
+  const SKIES = {
+    dusk: ['#8c72a8', '#f0a868', '#ffd98a'], day: ['#8fb0c8', '#e8dcc0', '#fff2c0'],
+    night: ['#2a2f5a', '#5a4a7a', '#f4f0d0'], blood: ['#6a2a3a', '#d8603a', '#ffb070'],
+  };
+  const LOCS = {
+    apartment: { sky: 'dusk', mark: 'apartment' }, police: { sky: 'day', mark: 'police' }, hospital: { sky: 'day', mark: 'hospital' },
+    school: { sky: 'dusk', mark: 'school' }, park: { sky: 'day', mark: 'park' }, parking: { sky: 'blood', mark: 'parking' },
+    warehouse: { sky: 'blood', mark: 'warehouse' }, apartment2: { sky: 'night', mark: 'apartment' }, police2: { sky: 'night', mark: 'police' },
+    hospital2: { sky: 'night', mark: 'hospital' }, house: { sky: 'dusk', mark: 'house' }, plaza: { sky: 'day', mark: 'plaza' },
+  };
+  function sign(g, x, y, w, txt, col = '#f6ecd2', tc = '#2a1d14') {
+    C.shape(g, C.rect(x, y, w, 30, 5), col, { lw: 3 });
+    C.text(g, txt, x + w / 2, y + 16, 20, tc, { align: 'center' });
+  }
+  function windows(g, x, top, bw, bottom, night) {
+    for (let wy = top + 18; wy < bottom - 20; wy += 34) for (let wx = x + 14; wx < x + bw - 22; wx += 28) {
+      const r = C.rnd(), lit = night ? r < 0.45 : r < 0.25;
+      if (r > 0.92) C.shape(g, C.poly([[wx, wy], [wx + 16, wy], [wx + 10, wy + 8], [wx + 16, wy + 20], [wx, wy + 20]]), '#1d1a22', { lw: 2.5 });
+      else C.shape(g, C.rect(wx, wy, 16, 20, 2), lit ? '#f6e7a8' : '#2e2a33', { lw: 2.5 });
+    }
+  }
+  function tree(g, x, y, s = 1) {
+    C.shape(g, C.rect(x - 6 * s, y - 50 * s, 12 * s, 52 * s, 3), '#7a5a3a', { lw: 3 });
+    for (const [dx, dy, r] of [[-22, -70, 26], [20, -72, 26], [0, -96, 30]]) C.shape(g, C.ellipse(x + dx * s, y + dy * s, r * s, r * 0.85 * s), '#5f9a4a');
+    C.fill(g, C.ellipse(x - 14 * s, y - 76 * s, 14 * s, 18 * s), SHADE, { base: 0.3, grain: 0.8 });
+  }
+  function car(g, x, y, col, police) {
+    C.fill(g, C.ellipse(x + 50, y + 4, 66, 9), 'rgba(15,10,20,0.45)', { base: 0.4, grain: 0.85 });
+    C.shape(g, C.poly([[x, y - 10], [x + 6, y - 34], [x + 30, y - 36], [x + 44, y - 56], [x + 82, y - 56], [x + 98, y - 36], [x + 112, y - 30], [x + 112, y - 10]]), col);
+    C.shape(g, C.poly([[x + 48, y - 52], [x + 80, y - 52], [x + 92, y - 36], [x + 40, y - 36]]), '#a8d0e6', { lw: 3 });
+    if (police) { C.shape(g, C.rect(x + 56, y - 66, 18, 10, 3), '#e03a3a', { lw: 2 }); C.shape(g, C.rect(x + 10, y - 26, 92, 8, 2), '#ffffff', { lw: 2 }); }
+    for (const wx of [x + 24, x + 88]) C.shape(g, C.ellipse(wx, y - 8, 12, 12), '#2a2a2e', { lw: 3 });
+  }
+  function background(loc, w = 720, h = 620, seed = 11) {
+    const L = LOCS[loc] || LOCS.apartment, [s1, s2, sun] = SKIES[L.sky], night = L.sky === 'night';
+    C.setSeed(seed + loc.length * 7 + loc.charCodeAt(0));
+    const c = C.canvas(w, h), g = c.getContext('2d');
+    g.fillStyle = '#efe4cf'; g.fillRect(0, 0, w, h);
+    C.fill(g, C.rect(-10, -10, w + 20, 260, 0, 0), s1, { angle: -0.2, hatch: 4 });
+    C.fill(g, C.rect(-10, 170, w + 20, 200, 0, 0), s2, { angle: 0.15, hatch: 4 });
+    C.shape(g, C.ellipse(night ? 600 : 560, night ? 90 : 220, night ? 40 : 70, night ? 40 : 70), sun, { lineColor: night ? '#c8c0a0' : '#d9902a', lw: 3 });
+    if (night) for (let i = 0; i < 30; i++) C.fill(g, C.ellipse(C.rnd() * w, C.rnd() * 200, 2, 2), '#fff8d0', { base: 1, grain: 0.3 });
+    for (const [x, y] of [[150, 120], [470, 90]]) for (let i = 0; i < 4; i++) C.fill(g, C.ellipse(x + i * 14, y - i * 26, 30 + i * 8, 22 + i * 4), night ? '#3a3448' : '#6e6470', { base: 0.4, grain: 0.95 });
+    const cols = night ? ['#4a3f5a', '#3f4a62', '#5a4a4a', '#3a4a48'] : ['#a9564a', '#6d7b8f', '#c9a04a', '#7f6a5a', '#5d6e5a', '#9a6a8a'];
+    const mark = L.mark, open = mark === 'park' || mark === 'plaza' || mark === 'house';
+    let x = -20;
+    while (x < w) {
+      const bw = 90 + C.rnd() * 70, bh = open ? 90 + C.rnd() * 80 : 170 + C.rnd() * 170, top = 390 - bh, col = cols[Math.floor(C.rnd() * cols.length)];
+      C.shape(g, C.rect(x, top, bw, bh + 20, 0, 2), col);
+      C.fill(g, C.rect(x + 2, top + 2, bw * 0.22, bh + 16, 0, 1), SHADE, { base: 0.35, grain: 0.85, angle: 1.2 });
+      if (C.rnd() < 0.5) C.shape(g, C.rect(x + bw * 0.6, top - 26, 22, 26, 3), '#7a6a5a', { lw: 3 });
+      windows(g, x, top, bw, 380, night);
+      x += bw - 4;
+    }
+    landmark(g, mark, night);
+    C.shape(g, C.rect(-10, 384, w + 20, 44, 0, 2), mark === 'park' ? '#9ab07a' : '#b9ad9a', { angle: 0.1 });
+    C.fill(g, C.rect(-10, 386, w + 20, 16, 0, 2), 'rgba(30,15,40,0.45)', { base: 0.4, grain: 0.85, angle: 0.2 });
+    C.line(g, [[-10, 428], [w + 10, 428]], INK, 4, false);
+    C.fill(g, C.rect(-10, 430, w + 20, h - 430 + 10, 0, 0), night ? '#46454c' : '#5f5d63', { angle: 0.05, hatch: 4 });
+    C.fill(g, C.rect(-10, 430, w + 20, 14, 0, 2), 'rgba(20,10,25,0.5)', { base: 0.4, grain: 0.85 });
+    for (let dx = 20; dx < w; dx += 120) C.shape(g, C.rect(dx, 560, 64, 10, 4), '#f2efe2', { lw: 2.5 });
+    C.scribble(g, 90, 600, 60, 8, '#3a393e', 6, 3);
+    C.scribble(g, 520, 470, 50, 10, '#3a393e', 6, 3);
+    C.fill(g, C.ellipse(424, 604, 44, 11), 'rgba(15,10,20,0.45)', { base: 0.4, grain: 0.85 });
+    C.shape(g, C.ellipse(430, 600, 40, 10), '#454449', { lw: 3 });
+    C.fill(g, C.poly([[628, 432], [652, 424], [684, 432], [660, 440]]), 'rgba(15,10,20,0.5)', { base: 0.5, grain: 0.85 });
+    C.shape(g, C.poly([[650, 430], [668, 380], [686, 430]]), '#f07a2a');
+    C.fill(g, C.poly([[658, 410], [678, 410], [674, 398], [662, 398]]), '#fff4e0', { base: 0.9 });
+    if (night) { g.fillStyle = 'rgba(20,20,60,0.18)'; g.fillRect(0, 0, w, h); }
+    return c;
+  }
+  function landmark(g, mark, night) {
+    const lit = night ? '#f6e7a8' : '#2e2a33';
+    if (mark === 'apartment') {
+      C.shape(g, C.rect(250, 110, 220, 290, 0, 2), night ? '#5a5a6a' : '#e0d6c0');
+      shade(g, [[252, 112], [300, 112], [300, 396], [252, 396]]);
+      for (let y = 140; y < 380; y += 40) { C.line(g, [[250, y + 26], [470, y + 26]], INK, 3, false); for (let x = 268; x < 450; x += 44) C.shape(g, C.rect(x, y, 28, 22, 2), C.rnd() < 0.4 ? '#f6e7a8' : lit, { lw: 2.5 }); }
+      sign(g, 310, 80, 100, '101동');
+    } else if (mark === 'police') {
+      C.shape(g, C.rect(220, 200, 280, 200, 0, 2), night ? '#3a4a6a' : '#7a96c0');
+      shade(g, [[222, 202], [280, 202], [280, 396], [222, 396]]);
+      windows(g, 220, 220, 280, 340, night);
+      C.shape(g, C.rect(330, 330, 60, 70, 3), '#4a3a2a');
+      sign(g, 300, 160, 120, '경찰서', '#283a66', '#ffffff');
+      C.shape(g, C.rect(350, 186, 20, 14, 3), '#e03a3a', { lw: 2 });
+      car(g, 520, 420, '#f4f4ee', true);
+    } else if (mark === 'hospital') {
+      C.shape(g, C.rect(230, 120, 260, 280, 0, 2), night ? '#6a6a78' : '#f0eee6');
+      shade(g, [[232, 122], [290, 122], [290, 396], [232, 396]]);
+      windows(g, 230, 180, 260, 340, night);
+      C.shape(g, C.rect(340, 130, 40, 40, 4), '#ffffff', { lw: 3 });
+      C.shape(g, C.rect(354, 136, 12, 28, 1), '#e03a3a', { line: false, base: 1 });
+      C.shape(g, C.rect(346, 144, 28, 12, 1), '#e03a3a', { line: false, base: 1 });
+      sign(g, 310, 350, 100, '병원', '#ffffff', '#e03a3a');
+    } else if (mark === 'school') {
+      C.shape(g, C.rect(180, 220, 360, 180, 0, 2), night ? '#6a4a3a' : '#c87a4a');
+      shade(g, [[182, 222], [240, 222], [240, 396], [182, 396]]);
+      windows(g, 180, 240, 360, 360, night);
+      C.shape(g, C.poly([[320, 220], [360, 170], [400, 220]]), '#8a4a3a');
+      C.shape(g, C.ellipse(360, 200, 16, 16), '#ffffff', { lw: 3 });
+      C.line(g, [[360, 200], [360, 190]], INK, 3, false); C.line(g, [[360, 200], [368, 204]], INK, 3, false);
+      sign(g, 310, 300, 100, '학교');
+      C.line(g, [[600, 400], [600, 250]], '#8a8a8a', 4, false);
+      C.shape(g, C.poly([[602, 252], [650, 262], [602, 274]]), '#e8e2cf', { lw: 3 });
+    } else if (mark === 'park') {
+      for (const [x, s] of [[120, 1.1], [300, 0.9], [520, 1.2], [680, 0.8]]) tree(g, x, 392, s);
+      C.shape(g, C.rect(390, 360, 90, 10, 3), '#8a5a3a', { lw: 3 });
+      C.line(g, [[398, 370], [398, 390]], INK, 4, false); C.line(g, [[472, 370], [472, 390]], INK, 4, false);
+      sign(g, 200, 330, 90, '공원', '#6a9a4a', '#ffffff');
+    } else if (mark === 'parking') {
+      C.shape(g, C.rect(160, 170, 400, 230, 0, 2), '#9a9a9a');
+      for (let y = 200; y < 390; y += 50) { C.fill(g, C.rect(170, y, 380, 32, 0, 1), '#3a3a40', { base: 0.8 }); C.line(g, [[160, y + 36], [560, y + 36]], INK, 3, false); }
+      car(g, 200, 380, '#3a6ab0'); car(g, 380, 380, '#d8a03a');
+      sign(g, 300, 140, 120, 'P 주차장', '#3a6ab0', '#ffffff');
+    } else if (mark === 'warehouse') {
+      C.shape(g, C.poly([[140, 240], [360, 190], [580, 240], [580, 400], [140, 400]]), '#8a6a4a');
+      shade(g, [[142, 242], [200, 228], [200, 396], [142, 396]]);
+      for (const x of [190, 330, 470]) { C.shape(g, C.rect(x, 290, 90, 110, 2), '#6a6a72'); for (let y = 300; y < 396; y += 12) C.line(g, [[x + 4, y], [x + 86, y]], 'rgba(0,0,0,.4)', 2, false); }
+      for (const [x, y] of [[600, 360], [640, 360], [620, 320]]) C.shape(g, C.rect(x, y, 40, 40, 2), '#c8935a');
+      sign(g, 300, 214, 120, '창고 7', '#e8c43a');
+    } else if (mark === 'house') {
+      for (const [x, col, roof] of [[120, '#e8d0a0', '#b84a3a'], [330, '#a8c8d8', '#4a6a8a'], [540, '#e0b0b8', '#7a4a5a']]) {
+        C.shape(g, C.rect(x, 290, 140, 110, 0, 2), col);
+        C.shape(g, C.poly([[x - 14, 296], [x + 70, 226], [x + 154, 296]]), roof);
+        C.shape(g, C.rect(x + 54, 340, 32, 60, 3), '#7a5a3a', { lw: 3 });
+        C.shape(g, C.rect(x + 14, 312, 30, 26, 2), C.rnd() < 0.5 ? '#f6e7a8' : lit, { lw: 2.5 });
+        C.shape(g, C.rect(x + 96, 312, 30, 26, 2), lit, { lw: 2.5 });
+      }
+      for (let x = 0; x < 720; x += 24) C.line(g, [[x, 380], [x, 404]], '#f4f1e8', 4, false);
+    } else if (mark === 'plaza') {
+      C.shape(g, C.ellipse(360, 380, 120, 22), '#a8a8a0');
+      C.shape(g, C.rect(340, 300, 40, 80, 4), '#c8c8c0');
+      C.shape(g, C.ellipse(360, 296, 36, 12), '#7fc0e0', { lw: 3 });
+      for (const x of [120, 600]) { C.line(g, [[x, 400], [x, 260]], '#3a3a3a', 5, false); C.shape(g, C.ellipse(x, 256, 14, 10), night ? '#ffe9a0' : '#f4f0d0', { lw: 3 }); }
+      sign(g, 300, 220, 120, '시민광장');
+    }
+  }
+
+  // ================= icons, UI =================
+  function icon(size, name, seed = 3) {
+    C.setSeed(seed);
+    const c = C.canvas(size, size), g = c.getContext('2d');
+    g.scale(size / 48, size / 48); ICONS[name](g);
+    return c;
+  }
+  const ICONS = {
+    gold: g => { C.shape(g, C.ellipse(24, 24, 20, 20), '#f3c33a', { lineColor: '#7a5310', lw: 3 }); C.line(g, C.ellipse(24, 24, 13, 13), '#b8860b', 2.5); C.shape(g, C.poly([[24, 14], [27, 21], [34, 22], [29, 27], [30, 34], [24, 30], [18, 34], [19, 27], [14, 22], [21, 21]], 0.8), '#fff1a8', { lw: 2 }); },
+    gem: g => { C.shape(g, C.poly([[12, 16], [20, 8], [28, 8], [36, 16], [24, 42]], 0.8), '#c45ad8', { lineColor: '#4a1458', lw: 3 }); C.line(g, [[12, 16], [36, 16]], '#6e1d80', 2, false); C.line(g, [[20, 9], [24, 16], [28, 9]], '#6e1d80', 2, false); C.line(g, [[18, 18], [24, 38]], '#f6d0ff', 3, false); },
+    up: g => { C.shape(g, C.poly([[24, 6], [42, 26], [31, 26], [31, 42], [17, 42], [17, 26], [6, 26]], 0.8), '#5ac84a', { lw: 3 }); },
+    idle: g => { C.shape(g, C.ellipse(24, 24, 19, 19), '#f6ecd2', { lw: 3 }); C.line(g, [[24, 24], [24, 12]], INK, 3, false); C.line(g, [[24, 24], [33, 28]], INK, 3, false); C.shape(g, C.ellipse(24, 24, 3, 3), '#e03a3a', { line: false, base: 1 }); },
+    chest: g => { C.shape(g, C.rect(6, 20, 36, 22, 3), '#a8683a'); C.shape(g, C.poly([[6, 22], [8, 10], [40, 10], [42, 22]]), '#c8803a'); C.shape(g, C.rect(20, 18, 8, 10, 2), '#f3c33a', { lw: 2 }); },
+    close: g => { C.line(g, [[12, 12], [36, 36]], '#e03a3a', 7, false); C.line(g, [[36, 12], [12, 36]], '#e03a3a', 7, false); },
+    check: g => { C.line(g, [[10, 26], [20, 36], [38, 12]], '#4ab83a', 7, false); },
+    badgeGun: g => { C.shape(g, C.ellipse(24, 24, 20, 20), '#6d7b8f', { lw: 3 }); C.shape(g, C.rect(12, 18, 24, 7, 2), GUN, { lw: 2 }); C.shape(g, C.rect(14, 24, 6, 10, 2), GUN, { lw: 2 }); },
+    badgeMelee: g => { C.shape(g, C.ellipse(24, 24, 20, 20), '#a9564a', { lw: 3 }); C.shape(g, C.poly([[14, 34], [32, 12], [36, 14], [18, 36]]), STEEL, { lw: 2 }); },
+    bat: g => C.shape(g, C.poly([[8, 40], [12, 36], [38, 8], [44, 10], [42, 16], [14, 44]]), '#c8935a', { lw: 3 }),
+    axe: g => { C.shape(g, C.poly([[10, 42], [14, 44], [36, 14], [32, 12]]), WOOD, { lw: 3 }); C.shape(g, C.poly([[28, 6], [44, 12], [40, 26], [30, 20]]), '#d84a3a', { lw: 3 }); },
+    rifle: g => { C.shape(g, C.poly([[4, 30], [14, 24], [16, 32], [6, 38]]), WOOD, { lw: 3 }); C.shape(g, C.poly([[12, 26], [44, 12], [46, 16], [14, 32]]), GUN2, { lw: 3 }); },
+    ammo: g => { C.shape(g, C.rect(8, 20, 32, 22, 3), '#6b6b3a'); for (const x of [14, 22, 30]) C.shape(g, C.rect(x, 8, 6, 14, 3), '#d8a03a', { lw: 2 }); },
+    medkit: g => { C.shape(g, C.rect(6, 12, 36, 28, 5), '#ffffff'); C.shape(g, C.rect(20, 16, 8, 20, 1), '#e03a3a', { line: false, base: 1 }); C.shape(g, C.rect(14, 22, 20, 8, 1), '#e03a3a', { line: false, base: 1 }); },
+    pills: g => { C.shape(g, C.rect(14, 12, 20, 30, 4), '#f4a23a'); C.shape(g, C.rect(12, 6, 24, 8, 3), '#ffffff'); C.shape(g, C.rect(16, 22, 16, 10, 2), '#ffffff', { lw: 2 }); },
+    snack: g => { C.shape(g, C.poly([[10, 8], [38, 8], [36, 42], [12, 42]]), '#e8423a'); C.shape(g, C.ellipse(24, 26, 8, 7), '#f3c33a', { lw: 2 }); },
+    belt: g => { C.shape(g, C.poly([[4, 30], [44, 18], [46, 26], [6, 38]]), '#6b4226', { lw: 3 }); for (let i = 0; i < 4; i++) C.shape(g, C.rect(10 + i * 8, 14 + (3 - i) * 3, 5, 12, 2), '#d8a03a', { lw: 2 }); },
+    can: g => { C.shape(g, C.rect(12, 10, 24, 32, 4), '#c9ced6'); C.shape(g, C.rect(12, 18, 24, 14, 1), '#d84a3a', { lw: 2 }); },
+    trophy: g => { C.shape(g, C.poly([[12, 8], [36, 8], [34, 24], [24, 30], [14, 24]]), '#f3c33a', { lw: 3 }); C.shape(g, C.rect(20, 30, 8, 8, 1), '#d8a03a', { lw: 2 }); C.shape(g, C.rect(12, 38, 24, 6, 2), '#7a5a3a', { lw: 3 }); },
+    coin: g => { C.shape(g, C.ellipse(24, 24, 20, 20), '#c9ced6', { lineColor: '#4a4e57', lw: 3 }); C.shape(g, C.ellipse(24, 22, 9, 9), '#f4f1e8', { lw: 2 }); dot(g, 21, 22, 2, 2); dot(g, 27, 22, 2, 2); C.line(g, [[20, 30], [28, 30]], INK, 2, false); },
+    key: g => { C.shape(g, C.ellipse(16, 16, 10, 10), '#d8a03a', { lw: 3 }); C.shape(g, C.rect(22, 20, 22, 7, 2), '#d8a03a', { lw: 3 }); C.shape(g, C.rect(34, 26, 5, 8, 1), '#d8a03a', { lw: 2 }); },
+    tower: g => { C.shape(g, C.poly([[14, 44], [18, 14], [30, 14], [34, 44]]), '#9a8a7a'); for (const x of [14, 22, 30]) C.shape(g, C.rect(x, 6, 6, 9, 1), '#9a8a7a', { lw: 2 }); C.shape(g, C.rect(21, 30, 7, 14, 3), '#3a2a2a', { lw: 2 }); },
+    crown: g => { C.shape(g, C.poly([[6, 38], [8, 14], [17, 26], [24, 8], [31, 26], [40, 14], [42, 38]]), '#f3c33a', { lw: 3 }); dot(g, 24, 30, 4, 4, '#e03a3a'); },
+  };
+  function button(w, h, color, seed = 9) {
+    C.setSeed(seed);
+    const c = C.canvas(w, h), g = c.getContext('2d');
+    g.fillStyle = color; g.beginPath(); g.roundRect(7, 7, w - 14, h - 14, Math.min(14, h / 3)); g.fill();
+    C.fill(g, C.rect(4, 4, w - 8, h - 8, Math.min(16, h / 3)), color, { base: 0.3, grain: 0.7 });
+    C.line(g, C.rect(4, 4, w - 8, h - 8, Math.min(16, h / 3)), '#3a2a14', 3.5);
+    C.scribble(g, 14, h - 14, w - 28, 3, 'rgba(120,70,0,.35)', 6, 3);
+    C.scribble(g, 16, 10, w * 0.4, 2, 'rgba(255,255,255,.7)', 4, 3);
+    return c;
+  }
+  function panel(w, h, seed = 13, col = '#fbf5e6') {
+    C.setSeed(seed);
+    const c = C.canvas(w, h), g = c.getContext('2d');
+    g.fillStyle = col; g.beginPath(); g.roundRect(8, 8, w - 16, h - 16, 16); g.fill();
+    C.fill(g, C.rect(6, 6, w - 12, h - 12, 18), '#efe2c2', { angle: 0.3, hatch: 7, base: 0.15, grain: 0.75 });
+    C.line(g, C.rect(4, 4, w - 8, h - 8, 18), '#5a4630', 4);
+    return c;
+  }
+  function bar(seed = 15) {
+    C.setSeed(seed);
+    const c = C.canvas(300, 28), g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(2, 4, 296, 20);
+    C.fill(g, C.rect(0, 2, 300, 24, 6), '#e8e8e8', { base: 0.3, grain: 0.6 });
+    return c;
+  }
+  function shadow(w = 150, h = 30, seed = 31) {
+    C.setSeed(seed);
+    const c = C.canvas(w, h), g = c.getContext('2d');
+    C.fill(g, C.ellipse(w / 2, h / 2, w / 2 - 6, h / 2 - 4, 0.06), 'rgba(15,10,20,0.55)', { base: 0.6, grain: 0.75, angle: 0.1 });
+    return c;
+  }
+  function flash(seed = 21) {
+    C.setSeed(seed);
+    const c = C.canvas(44, 44), g = c.getContext('2d'), p = [];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 9 : 20; p.push([22 + Math.cos(a) * r, 22 + Math.sin(a) * r]); }
+    C.shape(g, p, '#ffd84a', { lineColor: '#e0601a', lw: 2.5 });
+    return c;
+  }
+  function splat(col, seed = 41) {
+    C.setSeed(seed);
+    const c = C.canvas(64, 64), g = c.getContext('2d');
+    C.fill(g, C.ellipse(32, 32, 16, 13, 0.25), col, { base: 0.8, grain: 0.5 });
+    for (let i = 0; i < 6; i++) { const a = C.rnd() * 6.28, r = 18 + C.rnd() * 10; C.fill(g, C.ellipse(32 + Math.cos(a) * r, 32 + Math.sin(a) * r, 4, 4), col, { base: 0.9, grain: 0.4 }); }
+    return c;
+  }
+  // Portrait: head and shoulders of a person for menus and popups.
+  function portrait(id, seed = 1) {
+    const p = person(PEOPLE[id] || PEOPLE.soldier, seed).parts, c = C.canvas(110, 150), g = c.getContext('2d');
+    g.drawImage(p.body.c, 55 - p.body.ax, 148 - p.body.ay);
+    g.drawImage(p.head.c, 59 - p.head.ax, 122 - p.head.ay);
+    return c;
+  }
+
+  return { person, zombie, weapon, weaponKind, MUZZLE, background, button, panel, bar, shadow, flash, splat, portrait, icon, ICONS, PEOPLE, ZOMBIES, LOCS };
+})();

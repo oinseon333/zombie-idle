@@ -1,0 +1,157 @@
+// Balance numbers and formulas. Tune the game here.
+// Every leveled stat starts at Lv.1 (gold, reset by rebirth). Gem levels are separate and permanent.
+window.BAL = {
+  stagesPerChapter: 10,
+  killsPerStage: 6,
+  bossTime: 30,
+  zombieHp: (ch, st) => 20 * Math.pow(1.55, ch - 1) * Math.pow(1.08, st - 1),
+  zombieAtk: (ch, st) => 4 * Math.pow(1.42, ch - 1) * Math.pow(1.05, st - 1),
+  zombieGold: (ch, st) => Math.ceil(3 * Math.pow(1.5, ch - 1) * Math.pow(1.06, st - 1)),
+  bossMul: { hp: 12, atk: 2.5, gold: 10 },
+  eliteMul: { hp: 3, atk: 1.5, gold: 3 },
+  bossGems: ch => 2 + Math.floor(ch / 5),
+  zombieSpeed: 55,
+
+  // kind 'mul': value = base * goldStep^(lv-1) * gemStep^glv
+  // kind 'add': value = base + goldStep*(lv-1) + gemStep*glv   (glv = permanent gem levels, max gemMax)
+  // tier: 0 = basic, 1 = crit, 2 = super crit, 3 = ultra crit. Super opens when crit chance and damage reach
+  // their gold max in the current run; ultra likewise after super. Rebirth resets gold levels, so they close again.
+  stats: {
+    atk:  { name: '공격력', tier: 0, kind: 'mul', base: 10,  goldStep: 1.05, goldMax: 400, gemStep: 1.12, gemMax: 300, cost: 8,    grow: 1.06, gem: 3, gemGrow: 1, fmt: v => fmtNum(v) },
+    hp:   { name: '체력',   tier: 0, kind: 'mul', base: 100, goldStep: 1.05, goldMax: 400, gemStep: 1.12, gemMax: 300, cost: 8,    grow: 1.06, gem: 3, gemGrow: 1, fmt: v => fmtNum(v) },
+    aspd: { name: '공격 속도', tier: 0, kind: 'add', base: 1.0, goldStep: 0.01, goldMax: 100, gemStep: 0.02, gemMax: 100, cost: 40, grow: 1.16, gem: 5, gemGrow: 1, fmt: v => v.toFixed(2) + '/초' },
+    critC:  { name: '치명타 확률',       tier: 1, kind: 'add', base: 0, goldStep: 0.5, goldMax: 100, gemStep: 0.5, gemMax: 100, cost: 60,  grow: 1.13, gem: 5, gemGrow: 1, fmt: v => v.toFixed(1) + '%' },
+    critD:  { name: '치명타 피해',       tier: 1, kind: 'add', base: 2, goldStep: 0.05, goldMax: 200, gemStep: 0.2, gemMax: 150, cost: 80, grow: 1.085, gem: 5, gemGrow: 1, fmt: v => 'x' + v.toFixed(2) },
+    superC: { name: '슈퍼 치명타 확률',  tier: 2, kind: 'add', base: 0, goldStep: 0.2, goldMax: 100, gemStep: 0.3, gemMax: 100, cost: 3.2e5,  grow: 1.1, gem: 10, gemGrow: 2, fmt: v => v.toFixed(1) + '%' },
+    superD: { name: '슈퍼 치명타 피해',  tier: 2, kind: 'add', base: 20, goldStep: 0.5, goldMax: 200, gemStep: 2, gemMax: 150,   cost: 3.2e5, grow: 1.05, gem: 10, gemGrow: 2, fmt: v => 'x' + fmtNum(v) },
+    ultraC: { name: '울트라 치명타 확률', tier: 3, kind: 'add', base: 0, goldStep: 0.1, goldMax: 100, gemStep: 0.15, gemMax: 100, cost: 1.9e7, grow: 1.1, gem: 20, gemGrow: 3, fmt: v => v.toFixed(1) + '%' },
+    ultraD: { name: '울트라 치명타 피해', tier: 3, kind: 'add', base: 500, goldStep: 10, goldMax: 200, gemStep: 50, gemMax: 150, cost: 1.9e7, grow: 1.05, gem: 20, gemGrow: 3, fmt: v => 'x' + fmtNum(v) },
+  },
+  tierNames: ['기본', '치명타', '슈퍼 치명타', '울트라 치명타'],
+  // Set 2 opens when every stat of set 1 reaches its gold max at the same time (about a week of steady play).
+  // Set 2 adds goldMax more gold levels per stat with a sharp cost jump.
+  set2: { costJump: 1000, grow: 1.25 },
+
+  // Gem-only boosts.
+  gemUpgrades: {
+    atk:  { name: '공격력 증폭', desc: '모든 공격력', per: 10, cost: 15, step: 5, fmt: v => '+' + v + '%' },
+    gold: { name: '골드 획득량', desc: '좀비 처치 골드', per: 10, cost: 15, step: 5, fmt: v => '+' + v + '%' },
+    idle: { name: '방치 보상', desc: '방치 보상 골드', per: 20, cost: 20, step: 8, fmt: v => '+' + v + '%' },
+    boss: { name: '보스 제한시간', desc: '보스전 시간', per: 1, cost: 20, step: 10, max: 30, fmt: v => '+' + v + '초' },
+  },
+
+  // Idle reward: gold is fine, gems are only a trickle.
+  idle: { maxHours: 8, killsPerHour: 450, gemsPerHour: 1.5, shardsPerHour: 0.5, autoPopupMinutes: 5,
+    perRebirth: 0.15,          // idle reward x(1 + 0.15 per rebirth)
+    perLevel: 0.005 },         // and x(1 + 0.005 per hero level)
+
+
+  grades: [
+    { name: '일반', color: '#9aa0a6', mul: 1 },
+    { name: '희귀', color: '#3d8bfd', mul: 1.8 },
+    { name: '영웅', color: '#a855f7', mul: 3.5 },
+    { name: '전설', color: '#f59e0b', mul: 7 },
+    { name: '신화', color: '#ef4444', mul: 15 },
+  ],
+  heroGradeCost: [60, 200, 600, 1800],
+  compGradeCost: [5, 15, 40, 100],
+  bossShards: [0, 2],
+  compLevelCost: (lv, c) => Math.ceil(BAL.zombieGold(c.chapter, 1) * 12 * Math.pow(1.085, lv)),
+
+  // Job change: first at hero level 100, second at level 250 (best level ever). Kept through rebirth.
+  jobs: {
+    base: { name: '생존자', weapon: 'gunb_pistol', melee: false, atk: 1, hp: 1, aspd: 1, crit: 0 },
+    gunner:  { name: '돌격소총병', tier: 1, from: 'base', weapon: 'guna_m4', melee: false, atk: 3, hp: 1.5, aspd: 1.3, crit: 0, desc: '빠른 연사' },
+    sniper:  { name: '저격수', tier: 1, from: 'base', weapon: 'guna_snipe', melee: false, atk: 7, hp: 1, aspd: 0.6, crit: 10, desc: '느리지만 강한 한 발, 치명타 +10%' },
+    brawler: { name: '돌격대', tier: 1, from: 'base', weapon: 'wq_samuraisword', melee: true, atk: 4, hp: 4, aspd: 1.1, crit: 0, desc: '근접 공격, 체력 대폭 증가' },
+    heavy:   { name: '중화기 사수', tier: 2, from: 'gunner', weapon: 'guna_mg', melee: false, atk: 12, hp: 3, aspd: 2.0, crit: 0, desc: '기관총 난사' },
+    ace:     { name: '전설의 명사수', tier: 2, from: 'sniper', weapon: 'guna_snipe', melee: false, atk: 40, hp: 2, aspd: 0.7, crit: 20, desc: '치명타 +20%' },
+    berserk: { name: '전기톱 광전사', tier: 2, from: 'brawler', weapon: 'wq_clz', melee: true, atk: 18, hp: 12, aspd: 1.5, crit: 5, desc: '전기톱, 체력 최강' },
+  },
+  jobLevels: [0, 100, 250],
+
+  // Hero level: XP from kills. Each level multiplies attack and HP.
+  xpKill: (ch, st) => Math.ceil(4 * Math.pow(1.42, ch - 1) * Math.pow(1.04, st - 1)),
+  xpBossMul: 15,
+  xpNeed: lv => Math.ceil(300 * Math.pow(1.036, lv - 1)),
+  levelStep: 1.01,
+
+  // Rebirth: opens at hero level 200, then +10 levels each time (200, 210, 220, ...).
+  // Rebirth resets hero level to 1. Each rebirth adds +10% XP (compounding) and a few rebirth points,
+  // tuned so the previous rebirth level is reached about 1.1x faster.
+  rebirthLevel: n => 200 + 10 * n,
+  rebirthXpStep: 1.1,
+  rebirthPoints: n => 2 + Math.floor(n / 3),
+  gemRebirthCost: n => Math.ceil(300 * Math.pow(1.4, n)),     // keeps progress, costs gems
+  rebirthItems: n => 1 + Math.floor(n / 2),
+  // Rebirth stats bought with rebirth points (1 point per level): value multiplies by step^lv.
+  rStats: {
+    atk:  { name: '분노', desc: '공격력', step: 1.05 },
+    hp:   { name: '강인함', desc: '체력', step: 1.05 },
+    gold: { name: '약탈', desc: '골드 획득', step: 1.06 },
+    crit: { name: '집중', desc: '모든 치명타 피해', step: 1.05 },
+    idle: { name: '인내', desc: '방치 보상 골드', step: 1.1 },
+  },
+  // Rebirth items: each owned item multiplies its stat. Rarity sets the value.
+  rarity: [
+    { name: '일반', color: '#9aa0a6', mul: 1.01, w: 55 },
+    { name: '희귀', color: '#3d8bfd', mul: 1.02, w: 27 },
+    { name: '영웅', color: '#a855f7', mul: 1.04, w: 12 },
+    { name: '전설', color: '#f59e0b', mul: 1.08, w: 5 },
+    { name: '신화', color: '#ef4444', mul: 1.15, w: 1 },
+  ],
+  items: [
+    { id: 'bat',    name: '야구방망이', stat: 'atk' },
+    { id: 'axe',    name: '소방 도끼', stat: 'atk' },
+    { id: 'rifle',  name: '저격총', stat: 'crit' },
+    { id: 'ammo',   name: '탄약 상자', stat: 'crit' },
+    { id: 'medkit', name: '구급상자', stat: 'hp' },
+    { id: 'pills',  name: '비상약', stat: 'hp' },
+    { id: 'snack',  name: '과자 봉지', stat: 'gold' },
+    { id: 'belt',   name: '탄띠', stat: 'gold' },
+    { id: 'can',    name: '통조림', stat: 'idle' },
+  ],
+  statNames: { atk: '공격력', hp: '체력', gold: '골드', crit: '치명타 피해', idle: '방치 보상' },
+
+  companions: [
+    { id: 'nurse',  name: '하나',   job: '간호사', skin: 'nurse',       weapon: 'gunb_revolver',   melee: false, ratio: 0.35, aspd: 0.9, chapter: 3,  line: '다친 사람은 제가 맡을게요. 같이 가요!' },
+    { id: 'cook',   name: '박주방', job: '요리사', skin: 'cook',        weapon: 'wq_kitchenknife', melee: true,  ratio: 0.45, aspd: 1.2, chapter: 6,  line: '식칼 하나면 충분하지. 앞장서겠어.' },
+    { id: 'police', name: '강보안', job: '경찰',   skin: 'police',      weapon: 'guna_shotgun',    melee: false, ratio: 0.6,  aspd: 0.7, chapter: 10, line: '경찰서는 끝났어. 이제 너희를 지킨다.' },
+    { id: 'strong', name: '마동철', job: '헬스관장', skin: 'strongblack', weapon: 'wq_fireaxe',    melee: true,  ratio: 0.8,  aspd: 0.8, chapter: 15, line: '근육은 배신하지 않는다. 좀비도 못 이겨.' },
+    { id: 'hunter', name: '최노인', job: '사냥꾼', skin: 'man5',        weapon: 'guna_snipe',      melee: false, ratio: 1.4,  aspd: 0.4, chapter: 20, line: '사냥이라면 평생 해 왔지. 한 발이면 돼.' },
+    { id: 'red',    name: '레드',   job: '용병',   skin: 'woman5',      weapon: 'guna_mg',         melee: false, ratio: 0.5,  aspd: 2.2, chapter: 30, line: '보수는 나중에. 일단 쓸어버리자.' },
+  ],
+};
+
+// ---------- leveled stat helpers ----------
+// Gold track (lv, starts at 1, reset by rebirth): set 1 = Lv.1..goldMax, set 2 = goldMax+1..goldMax*2 (after set 2 opens).
+// Gem track (glv, starts at 0, kept forever): opens for a stat once its gold track has reached goldMax.
+function statValue(key, lv, glv = 0) {
+  const s = BAL.stats[key];
+  return s.kind === 'mul' ? s.base * Math.pow(s.goldStep, lv - 1) * Math.pow(s.gemStep, glv) : s.base + s.goldStep * (lv - 1) + s.gemStep * glv;
+}
+function goldCostAt(key, lv) {
+  const s = BAL.stats[key];
+  if (lv < s.goldMax) return Math.ceil(s.cost * Math.pow(s.grow, lv - 1));
+  return Math.ceil(s.cost * Math.pow(s.grow, s.goldMax - 2) * BAL.set2.costJump * Math.pow(BAL.set2.grow, lv - s.goldMax));
+}
+function gemCostAt(key, glv) { const s = BAL.stats[key]; return s.gem + s.gemGrow * glv; }
+function gemValue(key, lv) { return BAL.gemUpgrades[key].per * lv; }
+function gemCost(key, lv) { const u = BAL.gemUpgrades[key]; return u.cost + u.step * lv; }
+
+// ---------- number formats: K, M, B, then aa..az, ba..bz, ... ----------
+function fmtNum(n) {
+  if (!isFinite(n)) return '∞';
+  if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1) : Math.floor(n).toString();
+  const i = Math.floor(Math.log10(n) / 3);
+  const v = n / Math.pow(1000, i);
+  let u;
+  if (i <= 3) u = ['K', 'M', 'B'][i - 1];
+  else { const k = i - 4; u = String.fromCharCode(97 + Math.floor(k / 26) % 26) + String.fromCharCode(97 + (k % 26)); }
+  return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + u;
+}
+function fmtTime(sec) {
+  sec = Math.floor(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h ? `${h}시간 ${m}분` : m ? `${m}분 ${s}초` : `${s}초`;
+}
