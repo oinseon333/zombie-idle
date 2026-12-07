@@ -166,24 +166,43 @@ function drawActor(a, T) {
   ctx.restore();
 }
 
-// Tear the cut-out into jagged pieces that flutter, flip and fade away.
+// Tear the cut-out like a hand rip: one wavy cut across, one down the legs. The pieces share the same
+// cut lines, so nothing shows between them, and every torn edge gets a solid white paper rim.
 function tearApart(a) {
-  const c = a.cut, s = a.scale, cols = 3, rows = 4, pw = c.width / cols, ph = c.height / rows;
-  const jag = (n, len) => Array.from({ length: n + 1 }, (_, i) => [i / n * len, rnd(-9, 9)]);
-  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
-    const p = mk(pw + 24, ph + 24), g = p.getContext('2d');
-    // jagged clip: a rectangle with torn (zig-zag) edges
-    g.beginPath(); const x0 = 12, y0 = 12;
-    jag(6, pw).forEach(([x, j], i) => i ? g.lineTo(x0 + x, y0 + j) : g.moveTo(x0 + x, y0 + j));
-    jag(6, ph).forEach(([y, j]) => g.lineTo(x0 + pw + j, y0 + y));
-    jag(6, pw).reverse().forEach(([x, j]) => g.lineTo(x0 + x, y0 + ph + j));
-    jag(6, ph).reverse().forEach(([y, j]) => g.lineTo(x0 + j, y0 + y));
-    g.closePath(); g.clip(); g.drawImage(c, -q * pw + x0, -r * ph + y0);
-    // torn edge: a thin white fibrous rim
-    g.strokeStyle = 'rgba(255,253,245,0.9)'; g.lineWidth = 3; g.stroke();
-    const cx = a.x + (-c.width / 2 + (q + 0.5) * pw) * s, cy = a.y + (-c.height + (r + 0.5) * ph) * s;
-    bits.push({ img: p, x: cx, y: cy, s, vx: rnd(-40, 160), vy: rnd(-260, -60), rot: rnd(-0.3, 0.3), vr: rnd(-5, 5), flip: rnd(0, 6), vf: rnd(5, 11), life: 1.6 + Math.random() * 0.6, max: 2.2 });
-  }
+  const c = a.cut, s = a.scale, w = c.width, h = c.height, P = 30;
+  const rip = (from, to, n, amp) => {                    // a wavy line with small fibre jitter
+    const pts = [], ph = rnd(0, 6);
+    for (let i = 0; i <= n; i++) { const k = i / n; pts.push([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, Math.sin(k * 7 + ph) * amp + rnd(-2.5, 2.5)]); }
+    return pts;
+  };
+  const hy = h * rnd(0.4, 0.5), H = rip([-P, hy + rnd(-12, 12)], [w + P, hy + rnd(-12, 12)], 40, 7).map(([x, y, j]) => [x, y + j]);
+  const vx = w * rnd(0.42, 0.58), V = rip([vx, -P], [vx + rnd(-10, 10), h + P], 44, 5).map(([x, y, j]) => [x + j, y]);
+  const shapes = [
+    { cut: [H], keep: g => { g.moveTo(-P, -P); g.lineTo(w + P, -P); H.slice().reverse().forEach(q => g.lineTo(q[0], q[1])); } },
+    { cut: [H, V], keep: g => { g.moveTo(-P, h + P); H.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(w + P, h + P); }, side: g => { V.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(-P, h + P); g.lineTo(-P, -P); } },
+    { cut: [H, V], keep: g => { g.moveTo(-P, h + P); H.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(w + P, h + P); }, side: g => { V.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(w + P, h + P); g.lineTo(w + P, -P); } },
+  ];
+  const dirs = [[rnd(-30, 30), -170, rnd(-1.2, 1.2)], [-70, -90, -1.6], [80, -100, 1.6]];
+  shapes.forEach((sh, i) => {
+    const p = mk(w, h), g = p.getContext('2d');
+    g.save(); g.beginPath(); sh.keep(g); g.closePath(); g.clip();
+    if (sh.side) { g.beginPath(); g.moveTo(V[0][0], V[0][1]); sh.side(g); g.closePath(); g.clip(); }
+    g.drawImage(c, 0, 0);
+    // white paper fibres along the torn edges (drawn wide, then trimmed to the paper below)
+    for (const L of sh.cut) {
+      g.beginPath(); L.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]));
+      g.strokeStyle = '#fbf8f1'; g.lineWidth = 9; g.stroke();
+      g.strokeStyle = 'rgba(200,190,170,0.6)'; g.lineWidth = 1.5; g.stroke();
+    }
+    g.restore();
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(c, 0, 0);   // rim only where there is paper
+    // pivot near the piece's middle
+    const ox = sh.side ? (i === 1 ? vx * 0.5 : (vx + w) / 2) : w / 2, oy = sh.side ? (hy + h) / 2 : hy * 0.6;
+    const d = dirs[i];
+    bits.push({ img: p, ox, oy, x: a.x + (ox - w / 2) * s, y: a.y + (oy - h) * s, s, vx: d[0], vy: d[1], rot: 0, vr: d[2],
+      flip: 0, vf: rnd(2.5, 4.5) * (i === 1 ? -1 : 1), hold: 0.18, sway: rnd(0, 6), life: 2.2, max: 2.2, leaf: true });
+  });
+  for (let i = 0; i < 6; i++) chips(a.x + rnd(-w, w) * s * 0.3, a.y - hy * s + rnd(-8, 8));
 }
 // Small paper chips when a bullet hits.
 function chips(x, y) { for (let i = 0; i < 5; i++) { const p = mk(10, 8), g = p.getContext('2d'); g.fillStyle = ['#fbf8f1', '#7fb069', '#e9e2d0'][i % 3]; g.beginPath(); g.moveTo(0, rnd(0, 3)); g.lineTo(10, 0); g.lineTo(rnd(6, 10), 8); g.lineTo(0, 7); g.fill();
@@ -209,7 +228,18 @@ function frame(now) {
     z.wob = 1; z.hp--; chips(b.tx, b.ty); z.x += 6;
     if (z.hp <= 0) { z.dead = true; tearApart(z); } } }
   for (const a of actors) a.wob = Math.max(0, a.wob - dt * 1.6);
-  for (const p of bits) { p.vy += 380 * dt; p.vx *= 0.99; p.vy *= 0.985; p.x += (p.vx - (fighting ? 0 : 90 * 1.25)) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.flip += p.vf * dt; p.life -= dt; if (p.y > GROUND + 20) { p.y = GROUND + 20; p.vy *= -0.2; p.vx *= 0.6; } }
+  for (const p of bits) {
+    p.life -= dt; const ground = fighting ? 0 : 90 * 1.25;
+    if (p.leaf && p.hold > 0) {                      // the rip: pieces pull apart a little, still standing
+      p.hold -= dt; p.x += p.vx * 0.15 * dt - ground * dt; p.rot += p.vr * 0.6 * dt; continue;
+    }
+    if (p.leaf) {                                    // then they drift down like leaves: sway, drag, slow turn
+      p.vy += 300 * dt; p.vy = Math.min(p.vy, 110); p.vx *= 0.97; p.sway += dt * 3.2;
+      p.x += (p.vx + Math.sin(p.sway) * 70 - ground) * dt; p.y += p.vy * dt;
+      p.rot = Math.sin(p.sway) * 0.35 + p.vr * 0.25; p.flip += p.vf * dt;
+    } else { p.vy += 380 * dt; p.vx *= 0.99; p.x += (p.vx - ground) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.flip += p.vf * dt; }
+    if (p.y > GROUND + 20) { p.y = GROUND + 20; p.vy = 0; p.vx *= 0.6; p.vf *= 0.9; }
+  }
   for (let i = bits.length - 1; i >= 0; i--) if (bits[i].life <= 0) bits.splice(i, 1);
   for (let i = bullets.length - 1; i >= 0; i--) if (bullets[i].done) bullets.splice(i, 1);
   for (let i = actors.length - 1; i >= 0; i--) if (actors[i].dead) actors.splice(i, 1);
@@ -229,8 +259,8 @@ function frame(now) {
   for (const p of bits) {
     ctx.save(); ctx.globalAlpha = Math.min(1, p.life / 0.6); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
     const fx = Math.cos(p.flip);                       // paper turning over in the air
-    ctx.scale(fx * p.s, p.s); if (fx < 0) ctx.filter = 'brightness(0.8)';
-    ctx.drawImage(p.img, -p.img.width / 2, -p.img.height / 2); ctx.restore();
+    ctx.scale((Math.abs(fx) < 0.12 ? 0.12 * Math.sign(fx || 1) : fx) * p.s, p.s); if (fx < 0) ctx.filter = 'brightness(0.8)';
+    ctx.drawImage(p.img, -(p.ox ?? p.img.width / 2), -(p.oy ?? p.img.height / 2)); ctx.restore();
   }
   for (const L of LAYERS.filter(l => l.front)) drawLayer(L);
   requestAnimationFrame(frame);

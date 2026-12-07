@@ -72,6 +72,7 @@ window.Sound = (() => {
     click: () => tone('sine', 900, 700, 0.04, 0.2),
     level: () => [523, 659, 784, 1046].forEach((f, i) => tone('square', f, f, 0.1, 0.12, undefined, undefined, i * 0.08)),
     boss: () => { tone('sawtooth', 110, 104, 1.0, 0.25); tone('sawtooth', 165, 156, 1.0, 0.18); noise(0.9, 0.2, 'lowpass', 300, 120); },
+    thunder: () => { noise(0.08, 0.5, 'highpass', 2500, 1200); noise(1.6, 0.6, 'lowpass', 600, 60, undefined, undefined, 1, 0.12); tone('sine', 60, 30, 1.2, 0.4, undefined, undefined, 0.1); },
     win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone('triangle', f, f, 0.16, 0.22, undefined, undefined, i * 0.09)),
     lose: () => [440, 392, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.98, 0.25, 0.2, undefined, undefined, i * 0.16)),
   };

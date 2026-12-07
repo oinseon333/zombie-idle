@@ -7,6 +7,19 @@ window.ASSETS = {
   // Chapter locations rotate in this order (each one is drawn by Art.background).
   backgrounds: ['apartment', 'police', 'hospital', 'school', 'park', 'parking', 'warehouse',
     'apartment2', 'police2', 'hospital2', 'house', 'plaza'],
+  // Chapter scenery: chapter 1 = downtown, 2 = riverside ... then it starts over with the next weather in each list.
+  themes: [
+    { id: 'city', ko: '빌딩숲', en: 'Downtown', wx: ['day', 'rain', 'night', 'storm'] },
+    { id: 'river', ko: '강가', en: 'Riverside', wx: ['day', 'rain', 'night', 'storm'] },
+    { id: 'desert', ko: '사막', en: 'Desert', wx: ['day', 'night', 'day', 'storm'] },
+    { id: 'jungle', ko: '정글', en: 'Jungle', wx: ['rain', 'day', 'storm', 'night'] },
+    { id: 'beach', ko: '바닷가', en: 'Beach', wx: ['day', 'night', 'storm', 'rain'] },
+    { id: 'snow', ko: '설원', en: 'Snowfield', wx: ['snow', 'day', 'nightsnow', 'snow'] },
+    { id: 'forest', ko: '숲속', en: 'Forest', wx: ['day', 'rain', 'night', 'nightsnow'] },
+    { id: 'farm', ko: '시골 농장', en: 'Farm', wx: ['day', 'rain', 'night', 'storm'] },
+    { id: 'canyon', ko: '협곡', en: 'Canyon', wx: ['day', 'storm', 'night', 'day'] },
+    { id: 'volcano', ko: '화산', en: 'Volcano', wx: ['day', 'storm', 'night', 'rain'] },
+  ],
   // The paths below are placeholders: ArtCache.install() swaps every one for a crayon drawing at start.
   ui: {
     gold: '', gem: '', up: '',

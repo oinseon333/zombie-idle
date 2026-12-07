@@ -15,6 +15,7 @@ class Battle extends Phaser.Scene {
     this.charK = 0.36;   // character size on the main screen (half of the old 0.72)
     this.gspeed = S.speed || 1;
     this.bg = this.add.tileSprite(0, 0, W, H, this.bgKey()).setOrigin(0, 0).setDepth(-20);
+    this.makeWeather(); this.applyWeather();
     this.zombies = [];
     this.party = [];
     this.hero = this.makeSurvivor(ASSETS.heroSkin, jobDef().weapon, HERO_X, GROUND, 1.6);
@@ -30,7 +31,65 @@ class Battle extends Phaser.Scene {
   }
 
   // Each chapter location is drawn the first time it is needed.
-  bgKey() { const b = ASSETS.backgrounds, loc = b[(S.chapter - 1) % b.length]; return ArtCache.tex(this, 'bgl_' + loc, () => Art.loopBackground(loc)); }
+  // Which scenery and weather this chapter has: the 10 themes take turns, and each lap uses the next weather.
+  sceneInfo() {
+    const T = ASSETS.themes, i = S.chapter - 1, th = T[i % T.length], lap = Math.floor(i / T.length);
+    return { th, wx: th.wx[lap % th.wx.length], lap };
+  }
+  bgKey() {
+    const { th, wx, lap } = this.sceneInfo(), night = wx.startsWith('night');
+    if (th.id === 'city') {   // downtown keeps the old street pictures, night ones at night
+      const list = ASSETS.backgrounds.filter(b => /2$/.test(b) === night), loc = list[lap % list.length];
+      return ArtCache.tex(this, 'bgl_' + loc, () => Art.loopBackground(loc));
+    }
+    return ArtCache.tex(this, 'th_' + th.id + (night ? '_n' : ''), () => Art.themeBackground(th.id, night));
+  }
+
+  // Weather layer: dark sky for rain and storms, falling rain or snow, lightning flashes, beach waves.
+  makeWeather() {
+    this.waves = this.add.tileSprite(0, 414, W, 40, ArtCache.tex(this, 'waves', () => Art.waves())).setOrigin(0, 0).setDepth(-19);
+    this.dim = this.add.rectangle(0, 0, W, H, 0x1a2436, 0).setOrigin(0, 0).setDepth(1500);
+    this.wxG = this.add.graphics().setDepth(1600);
+    this.flashR = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0, 0).setDepth(1700);
+    this.drops = [];
+    for (let i = 0; i < 90; i++) this.drops.push({ x: Math.random() * W, y: Math.random() * H, v: 0.7 + Math.random() * 0.6, s: Math.random() * 6 });
+    this.boltT = 3;
+  }
+  applyWeather() {
+    const { th, wx } = this.sceneInfo();
+    this.wx = wx.replace('night', '') || 'clear';   // rain / storm / snow / clear
+    this.dim.fillAlpha = wx === 'storm' ? 0.32 : wx === 'rain' ? 0.18 : 0;
+    this.waves.setVisible(th.id === 'beach');
+    this.wxG.clear();
+  }
+  updateWeather(dt, rdt) {
+    if (this.waves.visible) { this.waves.tilePositionX += 30 * dt; this.waves.y = 414 + Math.sin(this.time.now / 600) * 4; }
+    const g = this.wxG, k = this.wx; g.clear();
+    if (k === 'rain' || k === 'storm') {
+      g.lineStyle(2, 0xc8dcff, 0.55);
+      const n = k === 'storm' ? 90 : 55;
+      for (let i = 0; i < n; i++) { const d = this.drops[i]; d.y += 900 * d.v * rdt; d.x -= 200 * d.v * rdt;
+        if (d.y > H) { d.y = -20; d.x = Math.random() * (W + 100); } if (d.x < -20) d.x += W + 40;
+        g.lineBetween(d.x, d.y, d.x + 5, d.y - 22); }
+    } else if (k === 'snow') {
+      g.fillStyle(0xffffff, 0.9);
+      for (let i = 0; i < 70; i++) { const d = this.drops[i]; d.s += rdt * 1.5; d.y += 60 * d.v * rdt; d.x += Math.sin(d.s) * 25 * rdt;
+        if (d.y > H) { d.y = -6; d.x = Math.random() * W; } g.fillCircle(d.x, d.y, 2 + d.v * 1.5); }
+    }
+    if (k === 'storm') {
+      this.boltT -= rdt;
+      if (this.boltT <= 0) {
+        this.boltT = 3 + Math.random() * 5;
+        this.flashR.fillAlpha = 0.7;
+        this.tweens.add({ targets: this.flashR, fillAlpha: 0, duration: 450, ease: 'Quad.easeOut' });
+        const x = 150 + Math.random() * 450, pts = [[x, 0]];
+        for (let y = 40; y < 330; y += 40) pts.push([pts[pts.length - 1][0] + (Math.random() - 0.5) * 70, y]);
+        const bolt = this.add.graphics().setDepth(1650); bolt.lineStyle(5, 0xfff8c0, 1); bolt.beginPath(); bolt.moveTo(...pts[0]); pts.forEach(p => bolt.lineTo(...p)); bolt.strokePath();
+        this.tweens.add({ targets: bolt, alpha: 0, duration: 300, delay: 80, onComplete: () => bolt.destroy() });
+        Sound.play('thunder');
+      }
+    }
+  }
 
   // Survivor: a crayon rig holding its weapon.
   makeSurvivor(skin, weapon, x, y, scale) {
@@ -90,7 +149,11 @@ class Battle extends Phaser.Scene {
     const st = heroStats();
     this.bossTimeMax = st.bossTime;
     this.bossTimeLeft = this.isBoss() ? st.bossTime : 0;
-    if (this.bg.texture.key !== this.bgKey()) this.bg.setTexture(this.bgKey());
+    if (this.bg.texture.key !== this.bgKey()) {
+      this.bg.setTexture(this.bgKey()); this.applyWeather();
+      const { th, wx } = this.sceneInfo(), icon = { day: '☀', night: '🌙', rain: '🌧', storm: '⛈', snow: '❄', nightsnow: '❄' }[wx];
+      this.floatText(W / 2, 150, `${icon} ${L(th.ko, th.en)}`, '#ffffff', true);
+    }
     this.hero.hpMax = st.hp; this.hero.hp = st.hp;
     if (this.isBoss()) { this.spawnZombie('boss'); Sound.play('boss'); this.cameras.main.shake(400, 0.006); }
     Sound.setSong(this.isBoss() ? 'boss' : 'normal');
@@ -151,6 +214,7 @@ class Battle extends Phaser.Scene {
   }
 
   update(time, deltaMs) {
+    if (this.wxG) this.updateWeather(Math.min(deltaMs / 1000, 0.1) * (S.speed || 1), Math.min(deltaMs / 1000, 0.1));
     if (UI.paused()) return;    // popups pause the fight
     if (window.HITSTOP > 0) { window.HITSTOP -= deltaMs; return; }   // hit-stop after big crits
     this.gspeed = S.speed || 1;
