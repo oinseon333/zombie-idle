@@ -24,7 +24,7 @@ class Battle extends Phaser.Scene {
     this.hero = this.makeSurvivor(ASSETS.heroSkin, jobDef().weapon, HERO_X, GROUND, 1.6);
     this.hero.isHero = true;
     this.hero.melee = jobDef().melee;
-    this.hero.bar = this.makeBar(HERO_X, GROUND - 95, 0x4cff6a);
+    this.hero.bar = this.makeBar(HERO_X, GROUND - this.hero.headTop() + 2, 0x4cff6a);   // just above the head
     this.party.push(this.hero);
     this.syncCompanions();
     this.spawnTimer = 0;
@@ -135,7 +135,7 @@ class Battle extends Phaser.Scene {
       s.melee = c.melee; s.healer = !!c.healer; s.healT = 3;
       if (c.bigWeapon && s.wImg) s.wImg.setScale(c.bigWeapon);   // the big fire axe
       const cs = compStats(c.id); s.hpMax = s.hp = cs.hp;
-      s.bar = this.makeBar(slot.x, GROUND + slot.y - 72, c.healer ? 0x7dff7a : 0x7cf7ff); s.bar.back.setDisplaySize(42, 7); s.bar.fill.setDisplaySize(42, 7).setX(slot.x - 21);
+      s.bar = this.makeBar(slot.x, GROUND + slot.y - s.headTop() + 2, c.healer ? 0x7dff7a : 0x7cf7ff); s.bar.back.setDisplaySize(42, 7); s.bar.fill.setDisplaySize(42, 7).setX(slot.x - 21);
       s.bar.set = function (q) { this.fill.displayWidth = 42 * Math.max(0, q); };
       this.party.push(s);
       this.floatText(slot.x, GROUND - 80, c.name + L(' 합류!', ' joined!'), '#7cf7ff', true);
@@ -221,7 +221,7 @@ class Battle extends Phaser.Scene {
     z.atk = BAL.zombieAtk(ch, stg) * mul.atk;
     z.gold = BAL.zombieGold(ch, stg) * mul.gold;
     z.atkTimer = 0; z.dead = false; z.reached = false;
-    z.barY = type === "boss" ? 160 : type === "elite" ? 105 : 95;
+    z.barY = z.headTop() - 2;   // HP bar sits just above the head
     z.bar = this.makeBar(z.x, y - z.barY, type === 'boss' ? 0xff3355 : 0xff8844);
     this.zombies.push(z);
     this.spawned++;

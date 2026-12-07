@@ -87,6 +87,11 @@ class Rig extends Phaser.GameObjects.Container {
     this.wKeys = [wk, wk];
     this.wImg.setTexture(this.wKeys[0]).setOrigin(w[0].ax / w[0].c.width, w[0].ay / w[0].c.height).setVisible(this.wk !== 'none');
   }
+  // How far above the feet the top of the head is, in screen pixels (for HP bars).
+  headTop() {
+    const [, hy] = RIG_LAYOUT[this.kind].head, hd = this.R.v[0].parts.head;
+    return -(hy * this.m - hd.ay) * Math.abs(this.scaleY);
+  }
   getAnimationList() { return ['stand', 'walk', 'attack', 'hit', 'die']; }
   play(name, loop) {
     const k = String(name).split('/').pop();
