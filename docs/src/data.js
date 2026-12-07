@@ -60,9 +60,12 @@ window.BAL = {
     { name: '신화', color: '#ef4444', mul: 15 },
   ],
   heroGradeCost: [60, 200, 600, 1800],
-  compGradeCost: [5, 15, 40, 100],
+  compGradeCost: [40, 120, 360, 1000],   // gems; needs Lv.30 of the current grade, then the level starts over
+  compMaxLv: 30,
   bossShards: [0, 2],
-  compLevelCost: (lv, c) => Math.ceil(BAL.zombieGold(c.chapter, 1) * 12 * Math.pow(1.085, BAL.K * lv)),
+  // n = levels over all grades; one level costs as much gold as ~40 zombies of the chapter n chapters after joining,
+  // so Lv.30 of the first grade comes about 30 chapters after the ally joins.
+  compLevelCost: (lv, c, grade = 0) => Math.ceil(40 * BAL.zombieGold(c.chapter + grade * 30 + lv, 1)),
 
   // Job change: first at hero level 100, second at level 250 (best level ever). Kept through rebirth.
   jobs: {

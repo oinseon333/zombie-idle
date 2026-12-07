@@ -322,6 +322,14 @@ class Battle extends Phaser.Scene {
           t.hp -= z.atk;
           this.floatText(t.x, t.y - 90, '-' + fmtNum(z.atk), '#ff6666');
           t.flashT = 0.06; Sound.play('hurt');
+          if (t.compId) {
+            const cs = compStats(t.compId);
+            if (cs.reflect) this.hit(z, z.atk * cs.reflect / 100, 0, false);   // tank: damage reflect
+            if (cs.rageCd && t.hp > 0 && t.hp < t.hpMax * 0.3 && !(t.rageCdT > 0)) {   // firefighter rage
+              t.rageT = 10; t.rageCdT = cs.rageCd;
+              this.floatText(t.x, t.y - 120, L('분노! 공격력 x1.5', 'Rage! ATK x1.5'), '#ff5533', true);
+            }
+          }
           if (t.hp <= 0) { if (t.isHero) this.heroDown(); else this.compDown(t); }
         }
       }
@@ -344,13 +352,16 @@ class Battle extends Phaser.Scene {
       for (const p of this.party) {
         if (p.down) continue;
         if (p.healer) { this.healTick(p, dt); continue; }   // the healer never attacks
+        if (p.rageCdT > 0) p.rageCdT -= dt;
+        if (p.rageT > 0) { p.rageT -= dt; p.angle = Math.sin(this.time.now / 40) * 2; if (p.rageT <= 0) p.angle = 0; }
         p.atkTimer -= dt;
         if (p.atkTimer > 0) continue;
         const pool = alive.filter(z => !z.dead && z.x < W + 30 && (!p.melee || z.reached || z.x < p.x + 80));
         const target = pool.sort((a, b) => a.x - b.x)[0];
         if (!target) continue;
-        let atk, aspd;
-        if (p.isHero) { atk = st.atk; aspd = st.aspd; } else { const cs = compStats(p.compId); atk = cs.atk; aspd = cs.aspd; }
+        let atk, aspd, cs = null;
+        if (p.isHero) { atk = st.atk; aspd = st.aspd; } else { cs = compStats(p.compId); atk = cs.atk; aspd = cs.aspd; }
+        if (p.rageT > 0) atk *= 1.5;
         p.atkTimer = 1 / aspd;
         this.survAnim(p, 'attack', false);
         Sound.gun(p.wk);
@@ -359,6 +370,22 @@ class Battle extends Phaser.Scene {
         // Shotgun pellets: the same shot also hits the next zombies in line.
         const pel = !p.isHero && compDef(p.compId).pellets;
         if (pel) pool.filter(z => z !== target && !z.dead).slice(0, pel - 1).forEach(z => this.hit(z, atk * c.mul, c.level, false));
+        // Shotgun burst: by chance, two more quick shots.
+        if (cs && cs.burst && Math.random() * 100 < cs.burst) {
+          this.floatText(p.x, p.y - 110, L('연사!', 'Burst!'), '#ffd84a');
+          for (const d of [150, 300]) this.time.delayedCall(d, () => {
+            if (p.down || h.dead) return;
+            this.survAnim(p, 'attack', false); Sound.gun(p.wk);
+            pool.filter(z => !z.dead).slice(0, pel).forEach(z => this.hit(z, atk, 0, false));
+          });
+        }
+        // Hero: a second shot right after the first, up to 50% damage.
+        const two = p.isHero && heroSecondShot();
+        if (two) this.time.delayedCall(120, () => {
+          const z = target.dead ? pool.find(q => !q.dead) : target;
+          if (!z || h.dead) return;
+          Sound.gun(p.wk); this.hit(z, atk * c.mul * two / 100, c.level, true);
+        });
       }
     }
     h.bar.set(h.hp / h.hpMax);
@@ -432,7 +459,7 @@ class Battle extends Phaser.Scene {
       const n = Phaser.Math.Between(a, b); giveShards(n);
       this.floatText(W / 2, 170, L(`챕터 ${S.chapter} 클리어!`, `Chapter ${S.chapter} clear!`), '#ffe14a', true);
       this.floatText(W / 2, 215, L(`보석 +${gems}`, `Gems +${gems}`), '#ff8af5', false);
-      if (n && Object.keys(S.comp).length) this.floatText(W / 2, 245, L('동료 조각 획득', 'Ally shards found'), '#7cf7ff', false);
+//       if (n && Object.keys(S.comp).length) this.floatText(W / 2, 245, L('동료 조각 획득', 'Ally shards found'), '#7cf7ff', false);
       S.chapter++; S.stage = 1;
       Platform.showAd('midgame');   // natural break between chapters (CrazyGames only; it limits how often)
       S.bestChapter = Math.max(S.bestChapter, S.chapter);

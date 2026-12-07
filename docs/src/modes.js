@@ -28,7 +28,7 @@ window.MODES = {
     wb: [
       { id: 'b_gem',    name: '보석 50개',       cost: 150, limit: 5, give: { gem: 50 } },
       { id: 'b_rp',     name: '환생 포인트 1',   cost: 400, limit: 2, give: { rp: 1 } },
-      { id: 'b_shard',  name: '동료 조각 5개',   cost: 120, limit: 5, give: { shards: 5 } },
+      { id: 'b_gem2',   name: '보석 40개',       cost: 120, limit: 5, give: { gem: 40 } },
     ],
     tower: [
       { id: 't_gem',    name: '보석 40개',       cost: 120, limit: 5, give: { gem: 40 } },
@@ -67,7 +67,7 @@ function avgCrit(st) {
 }
 function partyDps() {
   const st = heroStats();
-  let d = st.atk * st.aspd;
+  let d = st.atk * st.aspd * (1 + heroSecondShot() / 100);
   for (const id of Object.keys(S.comp)) { const c = compStats(id); d += c.atk * c.aspd; }
   return d * avgCrit(st);
 }

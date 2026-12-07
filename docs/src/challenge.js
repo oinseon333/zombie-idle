@@ -137,7 +137,7 @@ class Challenge extends Phaser.Scene {
       this.survAnim(p, 'attack', false);
       Sound.gun(p.wk);
       const cr = rollCrit(this.stats);
-      this.dealToEnemy(atk * cr.mul * this.dmgScale, cr.level, p.isHero);
+      this.dealToEnemy(atk * cr.mul * this.dmgScale * (p.isHero ? 1 + heroSecondShot() / 100 : 1), cr.level, p.isHero);   // hero: + second shot
     }
 
     // Enemy attacks (the arena team shares one attack budget; bosses hit about once a second).

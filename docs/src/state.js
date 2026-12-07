@@ -41,6 +41,7 @@ function loadGame() {
     const dm = defaultModes(), m = d.modes || {};
     S.modes = Object.assign(dm, m);
     for (const k of ['cur', 'arena', 'wb', 'tower', 'week']) S.modes[k] = Object.assign(dm[k], m[k]);
+    for (const o of Object.values(S.comp)) o.lv = Math.min(o.lv, BAL.compMaxLv);   // ally level cap 30 per grade
     // Old saves (level cap 100~400): move each level to the same spot on the 10,000-level track.
     if (!d.bigV) {
       const OLD = { atk: 400, hp: 400, aspd: 100, critC: 100, critD: 200, superC: 100, superD: 200, ultraC: 100, ultraD: 200 };
@@ -104,14 +105,29 @@ function rollCrit(st) {
 // ---------- companions ----------
 function compDef(id) { return BAL.companions.find(c => c.id === id); }
 function compStats(id) {
-  const c = compDef(id), st = S.comp[id], h = heroStats();
-  const k = (1 + 0.1 * st.lv) * BAL.grades[st.grade].mul;
-  // Healer: no attack. Heals heal% of max HP every 10 s (1% + 0.5% per level, up to 15%);
-  // from grade 1 the heal also reaches the whole party (1.5% of max HP per grade).
-  return { atk: c.healer ? 0 : h.atk / jobDef().atk * c.ratio * k, aspd: c.aspd,
+  const c = compDef(id), st = S.comp[id], h = heroStats(), M = BAL.compMaxLv;
+  const n = st.grade * M + st.lv;                                   // levels over all grades
+  const k = (1 + 0.1 * n) * BAL.grades[st.grade].mul;
+  // Specials open at grade 1 and grow with the level; full power only at the top grade, Lv.30.
+  const p = st.grade ? ((st.grade - 1) * M + st.lv) / ((BAL.grades.length - 1) * M) : 0;
+  const on = st.grade > 0;
+  // Damage per second = 20% of the hero's attack at the start, up to 50% at the top grade Lv.30.
+  // Each hit carries dps / fire rate, so the sniper hits hard and the machine gun hits light.
+  const share = 0.2 + 0.3 * n / ((BAL.grades.length) * M);
+  let atk = c.healer ? 0 : h.atk * share / c.aspd, aspd = c.aspd;
+  if (on && c.id === 'hunter') atk *= 1.1 + 0.4 * p;                // sniper: x1.1 -> x1.5
+  if (on && c.id === 'red') aspd *= 1 + 0.3 * p;                    // machine gun: fire rate up to +30%
+  const r1 = v => Math.round(v * 10) / 10;
+  return { share: Math.round(share * 100), atk, aspd,
     hp: h.hp / jobDef().hp * (c.tank ? 2.5 : c.melee ? 1 : 0.45) * k,   // tanks: weak attack, big HP, stand in front
-    heal: c.healer ? Math.min(15, 1 + 0.5 * st.lv) : 0, aoe: c.healer ? st.grade * 1.5 : 0 };
+    heal: c.healer ? r1(1 + 14 * Math.min(1, n / M)) : 0,           // healer: 1% -> 15% at Lv.30
+    aoe: c.healer && on ? r1(0.5 + 5.5 * p) : 0,                     // party-wide heal 0.5% -> 6%
+    reflect: c.tank && on ? r1(0.5 + 14.5 * p) : 0,                  // tank: reflects 0.5% -> 15% of damage taken
+    burst: c.pellets && on ? r1(0.5 + 5.5 * p) : 0,                  // shotgun: chance to fire 2 quick extra shots
+    rageCd: c.id === 'strong' && on ? r1(20 - 10 * p) : 0 };         // firefighter: x1.5 attack for 10 s below 30% HP
 }
+// Hero: every shot is followed by a second one; its damage grows with level up to 50% (Lv.200).
+function heroSecondShot() { return Math.min(50, Math.round(S.hlv / 4)); }
 function pendingCompanions() { return BAL.companions.filter(c => !S.comp[c.id] && S.allTimeBest >= c.chapter); }
 function joinCompanion(id) { S.comp[id] = { lv: 0, grade: 0, shards: 0 }; }
 function giveShards(n) {

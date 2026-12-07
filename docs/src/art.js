@@ -33,7 +33,7 @@ window.Art = (() => {
       if (o.badge) C.shape(g, C.poly([[54, 22], [57, 28], [63, 28], [58, 32], [60, 38], [54, 34], [48, 38], [50, 32], [45, 28], [51, 28]], 0.6), '#f2c84a', { lw: 2 });
       if (o.scarf) { C.shape(g, C.ellipse(40, 12, 30, 9, 0.08), o.scarf); C.shape(g, C.poly([[52, 14], [64, 16], [60, 38], [52, 34]]), o.scarf, { lw: 3 }); }
     });
-    const head = part(110, 150, 52, 142, g => { g.translate(0, 44); drawPersonHead(g, o); });   // room above for tall hats
+    const head = part(110, o.longer ? 200 : 150, 52, 142, g => { g.translate(0, 44); drawPersonHead(g, o); });   // room above for tall hats
     const armF = part(60, 44, 12, 14, g => {
       C.shape(g, C.rect(2, 4, 38, o.wide ? 20 : 18, 9), sleeve);
       C.shape(g, C.ellipse(46, 16, 9, 9), S, { lw: 3 });
@@ -47,7 +47,10 @@ window.Art = (() => {
   }
   function drawPersonHead(g, o) {
     const S = o.skin, H = o.hat || { type: 'none' }, t = H.type;
-    if (o.long) C.shape(g, C.poly([[20, 40], [40, 20], [70, 24], [76, 50], [70, 104], [44, 110], [14, 96]]), o.hair);
+    if (o.longer) {   // long flowing hair down past the shoulders
+      C.shape(g, C.poly([[24, 34], [44, 16], [72, 20], [80, 48], [70, 92], [64, 128], [50, 152], [30, 150], [12, 134], [6, 104], [12, 70]]), o.hair);
+      for (const x of [22, 36, 50]) C.line(g, [[x + 4, 70], [x - 2, 104], [x + 2, 140]], 'rgba(120,40,60,.45)', 2.5, false);
+    } else if (o.long) C.shape(g, C.poly([[20, 40], [40, 20], [70, 24], [76, 50], [70, 104], [44, 110], [14, 96]]), o.hair);
     if (t === 'fire') C.shape(g, C.poly([[2, 52], [10, 40], [30, 46], [24, 62], [6, 64]]), H.c);   // long back brim of the fire helmet
     if (t === 'hood') C.shape(g, C.ellipse(50, 56, 46, 46), H.c);
     C.shape(g, C.ellipse(26, 62, 8, 10), S, { lw: 3 });
@@ -112,11 +115,15 @@ window.Art = (() => {
       C.line(g, [[58, 52], [72, 50]], '#aaaaaa', 4, false); C.line(g, [[80, 50], [94, 52]], '#aaaaaa', 4, false);
     } else {
       dot(g, 66, 62, 5.5, 7.5); dot(g, 86, 62, 5.5, 7.5);
-      C.line(g, [[58, 52], [72, 54]], INK, 3, false); C.line(g, [[80, 54], [92, 52]], INK, 3, false);
+      if (o.lashes) {   // eyelashes and a thin arched brow
+        for (const ex of [66, 86]) { C.line(g, [[ex - 7, 56], [ex - 11, 52]], INK, 2.5, false); C.line(g, [[ex - 3, 54], [ex - 5, 49]], INK, 2.5, false); C.line(g, [[ex + 3, 54], [ex + 4, 49]], INK, 2.5, false); }
+        C.line(g, [[58, 46], [66, 44], [73, 46]], INK, 2, false); C.line(g, [[80, 46], [87, 44], [93, 46]], INK, 2, false);
+      } else { C.line(g, [[58, 52], [72, 54]], INK, 3, false); C.line(g, [[80, 54], [92, 52]], INK, 3, false); }
     }
     if (o.mustache) C.shape(g, C.poly([[66, 74], [80, 72], [92, 76], [80, 80]]), '#4a3020', { lw: 2 });
-    if (!o.beard) C.line(g, [[72, 82], [80, 83], [86, 80]], INK, 3, false);
-    C.fill(g, C.ellipse(90, 74, 6, 3), '#f4a0a0', { base: 0.25, grain: 0.95 });
+    if (o.lashes) C.shape(g, C.ellipse(79, 83, 5, 2.6), '#e0506a', { lw: 2 });   // pink lips
+    else if (!o.beard) C.line(g, [[72, 82], [80, 83], [86, 80]], INK, 3, false);
+    C.fill(g, C.ellipse(90, 74, 6, 3), '#f4a0a0', { base: o.lashes ? 0.5 : 0.25, grain: 0.95 });
   }
 
   // ================= weapons =================
@@ -257,7 +264,7 @@ window.Art = (() => {
   // ================= character catalog =================
   const PEOPLE = {
     soldier: { skin: '#f2c9a0', hair: '#6b3f1f', hat: { type: 'army', c: '#6f7f45' }, top: '#76863f', pants: '#4d5c3b', scarf: '#d9452b' },
-    nurse: { skin: '#f6d3b3', hair: '#d9708a', long: true, hat: { type: 'nursecap' }, top: '#fbfaf6', pants: '#f4f1e8', shoes: '#f4b6c8', cross: true },
+    nurse: { skin: '#f6d3b3', hair: '#d9708a', long: true, longer: true, lashes: true, hat: { type: 'nursecap' }, top: '#fbfaf6', pants: '#f4f1e8', shoes: '#f4b6c8', cross: true },
     cook: { skin: '#efc49a', hat: { type: 'chef' }, top: '#f4f1e8', pants: '#3d3d48', apron: '#dfe6ee', mustache: true },
     police: { skin: '#e8bb8f', hat: { type: 'police', c: '#283a66' }, top: '#4f6fae', pants: '#283a66', shoes: '#1f1f26', badge: true },
     strongblack: { skin: '#8a5a3a', bald: true, hat: { type: 'fire', c: '#d8261e' }, top: '#3a3a40', pants: '#3a3a40', shoes: '#1f1f26', wide: true, stripes: true },

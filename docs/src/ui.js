@@ -126,22 +126,28 @@ window.UI = {
     let out = this.head(L('주인공', 'Hero'));
     out += this.row(
       `${img(P.hero, 'portrait')}<div class="info"><b>${jobDef().name}</b> <span class="lv">Lv.${S.hlv}</span> ${this.gradeTag(hg)}
-       <div class="val">${L('공격력', 'Attack')} ${fmtNum(st.atk)} · ${L('체력', 'HP')} ${fmtNum(st.hp)}</div>
+       <div class="val">${L('공격력', 'Attack')} ${fmtNum(st.atk)} · ${L('체력', 'HP')} ${fmtNum(st.hp)} · ${L('2연발', '2nd shot')} ${heroSecondShot()}%</div>
        <div class="val small">${L('등급 배율', 'Grade bonus')} x${BAL.grades[hg].mul}${hMax ? '' : ' → x' + BAL.grades[hg + 1].mul}</div></div>`,
       this.btn('heroGrade', 'hero', ASSETS.ui.gem, hMax ? L('최고 등급', 'Top grade') : L(`등급업 ${hc}`, `Grade up ${hc}`), !hMax && S.gem >= hc));
-    out += this.head(L('동료', 'Allies'), L('조각은 보스와 방치 보상에서 나와요', 'Shards drop from bosses and idle rewards'));
+    out += this.head(L('동료', 'Allies'), L('Lv.30이 되면 보석으로 등급업, 레벨은 처음부터', 'At Lv.30, grade up with gems; level starts over'));
     for (const c of BAL.companions) {
       const own = S.comp[c.id];
       if (!own) { out += this.row(`${img(P[c.skin], 'portrait locked')}<div class="info"><b>???</b><div class="val">${L(`챕터 ${c.chapter}에서 만날 수 있어요`, `Meet at chapter ${c.chapter}`)}</div></div>`, '', 'dim'); continue; }
-      const cs = compStats(c.id), lc = BAL.compLevelCost(own.lv, c);
-      const gMax = own.grade >= BAL.grades.length - 1, sc = BAL.compGradeCost[own.grade];
+      const cs = compStats(c.id), M = BAL.compMaxLv, lc = BAL.compLevelCost(own.lv, c, own.grade);
+      const gMax = own.grade >= BAL.grades.length - 1, gc = BAL.compGradeCost[own.grade], lvFull = own.lv >= M;
+      const sp = c.healer ? (cs.aoe ? L(`광역힐 ${cs.aoe}%`, `Party heal ${cs.aoe}%`) : '')
+        : !own.grade ? '' : c.tank ? L(`피해 반사 ${cs.reflect}%`, `Reflect ${cs.reflect}%`)
+        : c.pellets ? L(`연사 확률 ${cs.burst}%`, `Burst ${cs.burst}%`)
+        : c.id === 'red' ? L(`공속 x${(cs.aspd / c.aspd).toFixed(2)}`, `Fire rate x${(cs.aspd / c.aspd).toFixed(2)}`)
+        : c.id === 'hunter' ? L(`공격력 x${(1.1 + 0.4 * ((own.grade - 1) * M + own.lv) / ((BAL.grades.length - 1) * M)).toFixed(2)}`, 'ATK bonus')
+        : c.id === 'strong' ? L(`체력 30% 미만 10초 공격력 x1.5 · 쿨 ${cs.rageCd}초`, `Rage x1.5 · CD ${cs.rageCd}s`) : '';
       out += this.row(
-        `${img(P[c.skin], 'portrait')}<div class="info"><b>${c.name}</b> <span class="lv">${c.job} Lv.${own.lv}</span> ${this.gradeTag(own.grade)}
-         <div class="val">${c.healer ? L(`힐러 · 10초마다 ${cs.heal}% 회복`, `Healer · heals ${cs.heal}% every 10s`) + (cs.aoe ? L(` · 광역 ${cs.aoe}%`, ` · party ${cs.aoe}%`) : '')
-           : `${c.melee ? L('근접', 'Melee') : L('원거리', 'Ranged')} · ${L('공격력', 'Attack')} ${fmtNum(cs.atk)} · ${cs.aspd}${L('/초', '/s')}`} · ${L('체력', 'HP')} ${fmtNum(cs.hp)}</div>
-         <div class="val small">${L('조각', 'Shards')} ${own.shards}${gMax ? '' : ' / ' + sc}</div></div>`,
-        this.btn('compLv', c.id, ASSETS.ui.gold, fmtNum(lc), S.gold >= lc) +
-        this.btn('compGrade', c.id, null, gMax ? L('최고', 'Top') : L('등급업', 'Grade up'), !gMax && own.shards >= sc));
+        `${img(P[c.skin], 'portrait')}<div class="info"><b>${c.name}</b> <span class="lv">${c.job} Lv.${own.lv}/${M}</span> ${this.gradeTag(own.grade)}
+         <div class="val">${c.healer ? L(`힐러 · 10초마다 ${cs.heal}% 회복`, `Healer · heals ${cs.heal}% every 10s`)
+           : `${c.melee ? L('근접', 'Melee') : L('원거리', 'Ranged')} · ${L('초당 공격력', 'DPS')} ${fmtNum(cs.atk * cs.aspd)} (${L('주인공의', 'hero')} ${cs.share}%)`} · ${L('체력', 'HP')} ${fmtNum(cs.hp)}</div>
+         <div class="val small">${sp ? '★ ' + sp : L('희귀 등급부터 특수 능력', 'Special from Rare grade')}${!gMax && !lvFull ? L(' · Lv.30에 등급업', ' · grade up at Lv.30') : ''}</div></div>`,
+        (lvFull ? this.btn('compLv', c.id, null, L('최대', 'Max'), false) : this.btn('compLv', c.id, ASSETS.ui.gold, fmtNum(lc), S.gold >= lc)) +
+        this.btn('compGrade', c.id, ASSETS.ui.gem, gMax ? L('최고', 'Top') : `${gc}`, !gMax && lvFull && S.gem >= gc));
     }
     return out;
   },
@@ -221,11 +227,11 @@ window.UI = {
       S.gem -= c; S.heroGrade++;
       this.toast(L(`주인공이 ${BAL.grades[S.heroGrade].name} 등급이 되었어요!`, `Hero is now ${BAL.grades[S.heroGrade].name}!`));
     } else if (act === 'compLv') {
-      const o = S.comp[key], c = BAL.compLevelCost(o.lv, compDef(key)); if (S.gold < c) return;
+      const o = S.comp[key], c = BAL.compLevelCost(o.lv, compDef(key), o.grade); if (S.gold < c || o.lv >= BAL.compMaxLv) return;
       S.gold -= c; o.lv++;
     } else if (act === 'compGrade') {
-      const o = S.comp[key], c = BAL.compGradeCost[o.grade]; if (o.shards < c) return;
-      o.shards -= c; o.grade++;
+      const o = S.comp[key], c = BAL.compGradeCost[o.grade]; if (S.gem < c || o.lv < BAL.compMaxLv || o.grade >= BAL.grades.length - 1) return;
+      S.gem -= c; o.grade++; o.lv = 0;
       this.toast(L(`${compDef(key).name}이(가) ${BAL.grades[o.grade].name} 등급이 되었어요!`, `${compDef(key).name} is now ${BAL.grades[o.grade].name}!`));
     } else if (act === 'rebirth') {
       return this.confirmRebirth(key === 'keep');
