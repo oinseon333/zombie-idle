@@ -110,14 +110,14 @@ function compStats(id) {
   // Specials open at grade 1 and grow with the level; full power only at the top grade, Lv.30.
   const p = st.grade ? ((st.grade - 1) * M + st.lv) / ((BAL.grades.length - 1) * M) : 0;
   const on = st.grade > 0;
-  // Damage per second = 20% of the hero's attack at the start, up to 50% at the top grade Lv.30.
-  // Each hit carries dps / fire rate, so the sniper hits hard and the machine gun hits light.
-  const share = 0.2 + 0.3 * n / ((BAL.grades.length) * M);
-  let atk = c.healer ? 0 : h.atk * share / c.aspd, aspd = c.aspd;
+  // Attack per hit = atkPct% of the hero's attack at Lv.1, growing to 1.5x that at the top grade Lv.30
+  // (tank 20%->30%, police 40%->60%, firefighter 60%->90%, sniper 150%->225%, machine gun 5%->7.5%).
+  const share = c.atkPct / 100 * (1 + 0.5 * n / (BAL.grades.length * M));
+  let atk = c.healer ? 0 : h.atk * share, aspd = c.aspd;
   if (on && c.id === 'hunter') atk *= 1.1 + 0.4 * p;                // sniper: x1.1 -> x1.5
   if (on && c.id === 'red') aspd *= 1 + 0.3 * p;                    // machine gun: fire rate up to +30%
   const r1 = v => Math.round(v * 10) / 10;
-  return { share: Math.round(share * 100), atk, aspd,
+  return { share: Math.round(share * 1000) / 10, atk, aspd,
     hp: h.hp * c.hpPct / 100,   // HP follows the hero: 80% (sniper) ~ 300% (tank)
     heal: c.healer ? r1(1 + 14 * Math.min(1, n / M)) : 0,           // healer: 1% -> 15% at Lv.30
     aoe: c.healer && on ? r1(0.5 + 5.5 * p) : 0,                     // party-wide heal 0.5% -> 6%

@@ -131,12 +131,12 @@ window.BAL = {
   statNames: { atk: '공격력', hp: '체력', gold: '골드', crit: '치명타 피해', idle: '방치 보상' },
 
   companions: [
-    { id: 'nurse', hpPct: 100,  name: '하나',   job: '간호사', skin: 'nurse',       weapon: 'wq_cross',                melee: false, healer: true, ratio: 0.35, aspd: 0.9, chapter: 3,  line: '다친 사람은 제가 맡을게요. 같이 가요!' },
-    { id: 'cook', hpPct: 300,   name: '박주방', job: '요리사', skin: 'cook',        weapon: 'wq_cleaver', melee: true,  tank: true, ratio: 0.2, aspd: 1.2, chapter: 6,  line: '식칼 하나면 충분하지. 앞장서겠어.' },
-    { id: 'police', hpPct: 130, name: '강보안', job: '경찰',   skin: 'police',      weapon: 'guna_shotgun',    melee: false, pellets: 3, ratio: 0.5, aspd: 0.5, chapter: 10, line: '경찰서는 끝났어. 이제 너희를 지킨다.' },
-    { id: 'strong', hpPct: 200, name: '마동철', job: '소방관', skin: 'strongblack', weapon: 'wq_extinguisher', melee: true,  bigWeapon: 1.3, ratio: 1.3, aspd: 0.8, chapter: 15, line: '불길보다 좀비가 쉽지. 다 비켜!' },
-    { id: 'hunter', hpPct: 80, name: '최노인', job: '사냥꾼', skin: 'man5',        weapon: 'guna_snipe',      melee: false, ratio: 5,   aspd: 0.25, chapter: 20, line: '사냥이라면 평생 해 왔지. 한 발이면 돼.' },
-    { id: 'red', hpPct: 110,    name: '레드',   job: '용병',   skin: 'woman5',      weapon: 'guna_mg',         melee: false, ratio: 0.15, aspd: 4, chapter: 30, line: '보수는 나중에. 일단 쓸어버리자.' },
+    { id: 'nurse', atkPct: 0, hpPct: 100,  name: '하나',   job: '간호사', skin: 'nurse',       weapon: 'wq_cross',                melee: false, healer: true, ratio: 0.35, aspd: 0.9, chapter: 3,  line: '다친 사람은 제가 맡을게요. 같이 가요!' },
+    { id: 'cook', atkPct: 20, hpPct: 300,   name: '박주방', job: '요리사', skin: 'cook',        weapon: 'wq_cleaver', melee: true,  tank: true, ratio: 0.2, aspd: 1.2, chapter: 6,  line: '식칼 하나면 충분하지. 앞장서겠어.' },
+    { id: 'police', atkPct: 40, hpPct: 130, name: '강보안', job: '경찰',   skin: 'police',      weapon: 'guna_shotgun',    melee: false, pellets: 3, ratio: 0.5, aspd: 0.5, chapter: 10, line: '경찰서는 끝났어. 이제 너희를 지킨다.' },
+    { id: 'strong', atkPct: 60, hpPct: 200, name: '마동철', job: '소방관', skin: 'strongblack', weapon: 'wq_extinguisher', melee: true,  bigWeapon: 1.3, ratio: 1.3, aspd: 0.8, chapter: 15, line: '불길보다 좀비가 쉽지. 다 비켜!' },
+    { id: 'hunter', atkPct: 150, hpPct: 80, name: '최노인', job: '사냥꾼', skin: 'man5',        weapon: 'guna_snipe',      melee: false, ratio: 5,   aspd: 0.25, chapter: 20, line: '사냥이라면 평생 해 왔지. 한 발이면 돼.' },
+    { id: 'red', atkPct: 5, hpPct: 110,    name: '레드',   job: '용병',   skin: 'woman5',      weapon: 'guna_mg',         melee: false, ratio: 0.15, aspd: 4, chapter: 30, line: '보수는 나중에. 일단 쓸어버리자.' },
   ],
 };
 
