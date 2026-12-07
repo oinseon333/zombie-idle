@@ -1,8 +1,8 @@
 // Battle scene: the party on the left auto-attacks zombies walking in from the right.
 const STOP = { normal: 42, elite: 46, boss: 66 };
-const W = 720, H = 620, GROUND = 470, HERO_X = 150;
-const BACK_SLOTS = [{ x: 117, y: -14 }, { x: 91, y: 13 }, { x: 65, y: -16 }, { x: 39, y: 15 }];
-const FRONT_SLOTS = [{ x: 183, y: -12 }, { x: 195, y: 14 }];
+const W = 720, H = 620, GROUND = 470, HERO_X = 100;
+const BACK_SLOTS = [{ x: 76, y: -14 }, { x: 54, y: 13 }, { x: 34, y: -16 }, { x: 16, y: 15 }];
+const FRONT_SLOTS = [{ x: 133, y: -12 }, { x: 145, y: 14 }];
 
 class Battle extends Phaser.Scene {
   constructor() { super('battle'); }
