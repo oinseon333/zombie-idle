@@ -103,8 +103,9 @@ class Battle extends Phaser.Scene {
     if (type === 'boss') { rig = A.spine.bosses[(ch - 1) % A.spine.bosses.length]; scale = 0.38; mul = BAL.bossMul; }
     else if (type === 'elite') { rig = A.spine.elites[(ch + this.spawned) % A.spine.elites.length]; scale = 0.66; mul = BAL.eliteMul; }
     const y = type === 'boss' ? GROUND + 8 : GROUND + Phaser.Math.Between(-12, 12);
-    const z = new Rig(this, W + 40, y, 'z:' + rig);   // zombies are drawn facing left, toward the party
+    const z = new Rig(this, W - (type === 'boss' ? 60 : 30), y, 'z:' + rig);   // appears just inside the right edge, facing the party
     z.setScale(scale);
+    z.alpha = 0; this.tweens.add({ targets: z, alpha: 1, duration: 250 });
     z.setDepth(y);
     z.anims_ = this.animSet(z);
     z.play(z.anims_.walk, true);
