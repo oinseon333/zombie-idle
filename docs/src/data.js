@@ -3,7 +3,7 @@
 window.BAL = {
   // Big numbers: K = how many times faster every growth curve runs (numbers get more digits),
   // M = base size of attack, HP and gold, LV = gold level cap of every stat. Applied once by scaleBalance() below.
-  K: 2, KZ: 1.6, M: 1e9, LV: 10000,   // KZ: zombie growth (a bit under K, because crit and attack speed are not scaled)
+  K: 2, KZ: 1.6, M: 10, LV: 10000, costMul: 0.02,   // costMul tuned so set 1 is done in about 6 days   // KZ: zombie growth (a bit under K, because crit and attack speed are not scaled)
   stagesPerChapter: 10,
   killsPerStage: 6,
   bossTime: 30,
@@ -133,7 +133,7 @@ window.BAL = {
     const f = (s.goldMax - 1) / (LV - 1);          // one old level = this many new levels
     if (s.kind === 'mul') { s.goldStep = P(s.goldStep, f * K); s.gemStep = P(s.gemStep, K); s.base *= M; }
     else s.goldStep *= f;                            // same max value, just split into finer levels
-    s.cost = 8 * M * P(s.cost / 8, K) * f;          // f: a level is f of an old level, so it costs f as much
+    s.cost = 8 * M * P(s.cost / 8, K) * f * BAL.costMul;         // f: a level is f of an old level, so it costs f as much
     s.grow = P(s.grow, f * K);
     s.set2grow = P(BAL.set2.grow, f * K);
     s.goldMax = LV;
