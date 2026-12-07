@@ -250,8 +250,9 @@ class Battle extends Phaser.Scene {
     z.anims_ = this.animSet(z);
     z.play(z.anims_.walk, true);
     z.type_ = type;
-    z.hpMax = z.hp = BAL.zombieHp(ch, stg) * mul.hp;
-    z.atk = BAL.zombieAtk(ch, stg) * mul.atk;
+    const cu = BAL.catchUp(heroStats(), ch, stg);   // zombies keep up when the hero outgrows the chapter
+    z.hpMax = z.hp = BAL.zombieHp(ch, stg) * mul.hp * cu.hp;
+    z.atk = BAL.zombieAtk(ch, stg) * mul.atk * cu.atk;
     z.gold = BAL.zombieGold(ch, stg) * mul.gold;
     z.atkTimer = 0; z.dead = false; z.reached = false;
     z.barY = z.headTop() - 2;   // HP bar sits just above the head

@@ -54,10 +54,10 @@ window.BAL = {
 
   grades: [
     { name: '일반', color: '#9aa0a6', mul: 1 },
-    { name: '희귀', color: '#3d8bfd', mul: 1.8 },
-    { name: '영웅', color: '#a855f7', mul: 3.5 },
-    { name: '전설', color: '#f59e0b', mul: 7 },
-    { name: '신화', color: '#ef4444', mul: 15 },
+    { name: '희귀', color: '#3d8bfd', mul: 1.2 },
+    { name: '영웅', color: '#a855f7', mul: 1.5 },
+    { name: '전설', color: '#f59e0b', mul: 2 },
+    { name: '신화', color: '#ef4444', mul: 3 },
   ],
   heroGradeCost: [60, 200, 600, 1800],
   compGradeCost: [40, 120, 360, 1000],   // gems; needs Lv.30 of the current grade, then the level starts over
@@ -70,18 +70,26 @@ window.BAL = {
   // Job change: first at hero level 100, second at level 250 (best level ever). Kept through rebirth.
   jobs: {
     base: { name: '생존자', weapon: 'gunb_pistol', melee: false, atk: 1, hp: 1, aspd: 1, crit: 0 },
-    gunner:  { name: '돌격소총병', tier: 1, from: 'base', weapon: 'guna_m4', melee: false, atk: 3, hp: 1.5, aspd: 1.3, crit: 0, desc: '빠른 연사' },
-    sniper:  { name: '저격수', tier: 1, from: 'base', weapon: 'guna_snipe', melee: false, atk: 7, hp: 1, aspd: 0.6, crit: 10, desc: '느리지만 강한 한 발, 치명타 +10%' },
-    brawler: { name: '돌격대', tier: 1, from: 'base', weapon: 'wq_samuraisword', melee: true, atk: 4, hp: 4, aspd: 1.1, crit: 0, desc: '근접 공격, 체력 대폭 증가' },
-    heavy:   { name: '중화기 사수', tier: 2, from: 'gunner', weapon: 'guna_mg', melee: false, atk: 12, hp: 3, aspd: 2.0, crit: 0, desc: '기관총 난사' },
-    ace:     { name: '전설의 명사수', tier: 2, from: 'sniper', weapon: 'guna_snipe', melee: false, atk: 40, hp: 2, aspd: 0.7, crit: 20, desc: '치명타 +20%' },
-    berserk: { name: '전기톱 광전사', tier: 2, from: 'brawler', weapon: 'wq_clz', melee: true, atk: 18, hp: 12, aspd: 1.5, crit: 5, desc: '전기톱, 체력 최강' },
+    gunner:  { name: '돌격소총병', tier: 1, from: 'base', weapon: 'guna_m4', melee: false, atk: 1.3, hp: 1.2, aspd: 1.3, crit: 0, desc: '빠른 연사' },
+    sniper:  { name: '저격수', tier: 1, from: 'base', weapon: 'guna_snipe', melee: false, atk: 2, hp: 1, aspd: 0.6, crit: 10, desc: '느리지만 강한 한 발, 치명타 +10%' },
+    brawler: { name: '돌격대', tier: 1, from: 'base', weapon: 'wq_samuraisword', melee: true, atk: 1.4, hp: 1.8, aspd: 1.1, crit: 0, desc: '근접 공격, 체력 대폭 증가' },
+    heavy:   { name: '중화기 사수', tier: 2, from: 'gunner', weapon: 'guna_mg', melee: false, atk: 1.4, hp: 1.5, aspd: 1.8, crit: 0, desc: '기관총 난사' },
+    ace:     { name: '전설의 명사수', tier: 2, from: 'sniper', weapon: 'guna_snipe', melee: false, atk: 3.6, hp: 1.2, aspd: 0.7, crit: 20, desc: '치명타 +20%' },
+    berserk: { name: '전기톱 광전사', tier: 2, from: 'brawler', weapon: 'wq_clz', melee: true, atk: 1.8, hp: 3, aspd: 1.4, crit: 5, desc: '전기톱, 체력 최강' },
   },
   jobLevels: [0, 100, 250],
 
   // Hero level: XP from kills. Each level multiplies attack and HP.
   xpKill: (ch, st) => Math.ceil(4 * Math.pow(1.42, ch - 1) * Math.pow(1.04, st - 1)),
   xpBossMul: 15,
+  // Catch-up. Levels, jobs, grades, gem stats, rebirths and items can make the hero far stronger than the
+  // chapter. Then zombies grow along: a zombie takes ~4 s of the hero's own damage (crits included), only a bit
+  // less the stronger the hero is (10x stronger -> 1.1x faster, 10^20x -> 3x), and the hero survives ~40 hits.
+  catchUp: (h, ch, st) => {
+    const f = r => r <= 1 ? 1 : r / (1 + 0.1 * Math.log10(r));
+    return { hp: f((h.dps || h.atk * h.aspd * avgCrit(h)) * 4 / BAL.zombieHp(ch, st)),
+             atk: f(h.hp / (BAL.zombieAtk(ch, st) * 40)) };
+  },
   xpNeed: lv => Math.ceil(300 * Math.pow(1.036, lv - 1)),
   levelStep: 1.01,
 
@@ -147,8 +155,7 @@ window.BAL = {
   BAL.set2.costJump = P(BAL.set2.costJump, K);
   for (const m of [BAL.bossMul, BAL.eliteMul]) for (const k in m) m[k] = P(m[k], K);
   BAL.bossMul.hp = 4; BAL.eliteMul.hp = 2.5;   // zombies are tough now, so bosses and elites need a smaller extra
-  for (const g of BAL.grades) g.mul = +P(g.mul, K).toFixed(2);
-  for (const j of Object.values(BAL.jobs)) { j.atk = +P(j.atk, K).toFixed(2); j.hp = +P(j.hp, K).toFixed(2); }
+  // Grades and jobs are plain percentage boosts (not scaled), so they never blow past the zombies.
   BAL.levelStep = P(BAL.levelStep, K);
   for (const k of ['atk', 'hp', 'gold', 'idle']) BAL.rStats[k].step = P(BAL.rStats[k].step, K);
 })();

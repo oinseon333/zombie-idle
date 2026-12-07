@@ -4,6 +4,8 @@ const img = (src, cls = '') => `<img src="${src}" class="${cls}">`;
 const btnBg = ok => `background-image:url(${ok ? ASSETS.ui.btnYellow : ASSETS.ui.btnGray})`;
 const TABS = ['stat', 'gem', 'comp', 'rebirth', 'mode'];
 
+// x1.3 -> '+30%', x0.6 -> '-40%'
+const pct = m => (m >= 1 ? '+' : '') + Math.round((m - 1) * 100) + '%';
 window.UI = {
   tab: 'stat',
   mtab: 'arena',        // challenge sub tab
@@ -127,7 +129,7 @@ window.UI = {
     out += this.row(
       `${img(P.hero, 'portrait')}<div class="info"><b>${jobDef().name}</b> <span class="lv">Lv.${S.hlv}</span> ${this.gradeTag(hg)}
        <div class="val">${L('공격력', 'Attack')} ${fmtNum(st.atk)} · ${L('체력', 'HP')} ${fmtNum(st.hp)} · ${L('2연발', '2nd shot')} ${heroSecondShot()}%</div>
-       <div class="val small">${L('등급 배율', 'Grade bonus')} x${BAL.grades[hg].mul}${hMax ? '' : ' → x' + BAL.grades[hg + 1].mul}</div></div>`,
+       <div class="val small">${L('등급 보너스', 'Grade bonus')} ${pct(BAL.grades[hg].mul)}${hMax ? '' : ' → ' + pct(BAL.grades[hg + 1].mul)}</div></div>`,
       this.btn('heroGrade', 'hero', ASSETS.ui.gem, hMax ? L('최고 등급', 'Top grade') : L(`등급업 ${hc}`, `Grade up ${hc}`), !hMax && S.gem >= hc));
     out += this.head(L('동료', 'Allies'), L('Lv.30이 되면 보석으로 등급업, 레벨은 처음부터', 'At Lv.30, grade up with gems; level starts over'));
     for (const c of BAL.companions) {
@@ -176,7 +178,7 @@ window.UI = {
     if (choices.length) {
       for (const k of choices) {
         const j = BAL.jobs[k];
-        out += this.row(`<div class="info"><b>${j.name}</b><div class="val">${L('공격력', 'Attack')} x${j.atk} · ${L('체력', 'HP')} x${j.hp} · ${L('공속', 'Speed')} x${j.aspd}</div><div class="val small">${j.desc}</div></div>`,
+        out += this.row(`<div class="info"><b>${j.name}</b><div class="val">${L('공격력', 'Attack')} ${pct(j.atk)} · ${L('체력', 'HP')} ${pct(j.hp)} · ${L('공속', 'Speed')} ${pct(j.aspd)}</div><div class="val small">${j.desc}</div></div>`,
           this.btn('job', k, null, L('전직', 'Change'), true));
       }
     } else if (tier < 2) {
