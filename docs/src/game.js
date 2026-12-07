@@ -9,7 +9,8 @@ const PARTY_NUDGE = { red: 28, hero: 22, strong: 28, cook: 28 };
 const PARTY_ROWS = [-36, 54, 4, -50, 46, -18, 30];   // up / middle / down zig-zag, from the front
 const PARTY_SIZE = { cook: 1.95, strong: 1.75, hero: 1.6, police: 1.45, red: 1.45, hunter: 1.2, nurse: 1.2 };
 function partySpot(id) {
-  const ids = PARTY_ORDER.filter(k => k === 'hero' || S.comp[k]), n = ids.indexOf(id), i = n - ids.indexOf('hero');
+  // Fixed spots from the full line-up: the hero never moves, each ally appears in its own place.
+  const n = PARTY_ORDER.indexOf(id), i = n - PARTY_ORDER.indexOf('hero');
   const y = GROUND + PARTY_ROWS[n];
   const nudge = PARTY_NUDGE[id] || 0;   // a little down-left for a few members
   const dx = id === 'hero' ? 12 : 0, dy = id === 'strong' ? 10 : 0;   // hero a touch left, firefighter a touch lower
