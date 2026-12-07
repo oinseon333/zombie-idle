@@ -255,7 +255,7 @@ window.UI = {
       const r = towerFight();
       saveGame();
       return Fight.start({ mode: 'tower', title: L(`탑 ${r.floor}층`, `Tower floor ${r.floor}`), floor: r.floor, result: r, onEnd: () => this.resultPopup(r.win ? L(`${r.floor}층 돌파!`, `Floor ${r.floor} cleared!`) : L(`${r.floor}층 실패`, `Floor ${r.floor} failed`),
-        r.win ? L(`탑 열쇠 +${r.key}`, `Tower Keys +${r.key}`) : (r.killT > 30 ? L('30초 안에 쓰러뜨리지 못했어요. 공격력을 올려보세요', 'Could not win within 30s. Raise your attack') : L('먼저 쓰러졌어요. 체력을 올려보세요', 'You fell first. Raise your HP')),
+        r.win ? L(`탑 별 +${r.key}`, `Tower Stars +${r.key}`) : (r.killT > 30 ? L('30초 안에 쓰러뜨리지 못했어요. 공격력을 올려보세요', 'Could not win within 30s. Raise your attack') : L('먼저 쓰러졌어요. 체력을 올려보세요', 'You fell first. Raise your HP')),
         L(`처치 시간 ${r.killT < 999 ? r.killT.toFixed(1) + '초' : '너무 김'} · 버티는 시간 ${r.dieT < 999 ? r.dieT.toFixed(1) + '초' : '충분'}`, `Kill time ${r.killT < 999 ? r.killT.toFixed(1) + 's' : 'too long'} · Survive ${r.dieT < 999 ? r.dieT.toFixed(1) + 's' : 'enough'}`), r.win) });
     } else if (act === 'mbuy') {
       const [mode, id] = key.split(':'), r = modeBuy(mode, id); if (!r) return;

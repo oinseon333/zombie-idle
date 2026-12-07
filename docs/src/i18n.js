@@ -38,7 +38,7 @@ window.I18N = {
     for (const c of BAL.companions) if (comps[c.id]) [c.name, c.job, c.line] = comps[c.id];
     Object.assign(MODES.arena, { name: 'Arena', curName: 'Medals' });
     Object.assign(MODES.wb, { name: 'World Boss', curName: 'Boss Coins' });
-    Object.assign(MODES.tower, { name: 'Tower', curName: 'Tower Keys' });
+    Object.assign(MODES.tower, { name: 'Tower', curName: 'Tower Stars' });
     MODES.titleNames = { arena: ['Arena Champion', 'Arena Runner-up', 'Arena Third'], wb: ['Boss Slayer', 'Boss Hunter', 'Boss Chaser'], tower: ['Tower Conqueror', 'Tower Climber', 'Tower Challenger'] };
     const shop = { a_gem: '30 Gems', a_ticket: '1 Free Upgrade Ticket', a_item: 'Rebirth Item Box', b_gem: '50 Gems', b_rp: '1 Rebirth Point', b_shard: '5 Companion Shards',
       t_gem: '40 Gems', t_ticket: '1 Free Upgrade Ticket', t_item: 'Rebirth Item Box' };

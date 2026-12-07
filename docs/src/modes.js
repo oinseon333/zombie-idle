@@ -7,7 +7,7 @@ const DAY = 864e5, WEEK = 7 * DAY;
 window.MODES = {
   arena: { name: '아레나', cur: 'medal', curName: '메달', icon: 'trophy', stat: 'atk', triesPerDay: 5, extraGem: 30 },
   wb:    { name: '월드보스', cur: 'bcoin', curName: '보스 코인', icon: 'coin', stat: 'crit', triesPerDay: 3, extraGem: 50 },
-  tower: { name: '탑', cur: 'tkey', curName: '탑 열쇠', icon: 'key', stat: 'hp', triesPerDay: 0, extraGem: 0 },
+  tower: { name: '탑', cur: 'tkey', curName: '탑 별', icon: 'key', stat: 'hp', triesPerDay: 0, extraGem: 0 },
   // Titles go to the top 3 of each weekly ranking and last one week.
   // Their multiplier equals one rebirth item: 1st = 신화, 2nd = 전설, 3rd = 영웅.
   titleRarity: [4, 3, 2],
