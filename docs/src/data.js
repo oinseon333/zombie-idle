@@ -82,10 +82,11 @@ window.BAL = {
   // Hero level: XP from kills. Each level multiplies attack and HP.
   xpKill: (ch, st) => Math.ceil(4 * Math.pow(1.42, ch - 1) * Math.pow(1.04, st - 1)),
   xpBossMul: 15,
-  // Catch-up. Levels, jobs, grades, gem stats, rebirths, items and allies can make the party far stronger than
-  // the chapter. Then zombies grow along: a zombie takes ~T s of the whole party's damage (crits included) and the
+  // Catch-up. Levels, jobs, grades, gem stats, rebirths and items can make the hero far stronger than the
+  // chapter. Then zombies grow along: a zombie takes ~T s of the hero's own damage (crits included; allies are
+  // not counted, so every ally that joins or grades up really speeds the party up) and the
   // hero survives ~H hits. T rises 2 s -> 4 s and H falls 80 -> 40 over chapters 1-10, so it tightens gradually.
-  // A stronger party is still a bit faster (10x -> 1.1x, 10^20x -> 3x), so new allies and grade-ups are felt.
+  // A stronger hero is still a bit faster (10x -> 1.1x, 10^20x -> 3x).
   catchUp: (h, ch, st, dps) => {
     const k = Math.min(1, (ch - 1) / 9), T = 2 + 2 * k, H = 80 - 40 * k;
     const f = r => r <= 1 ? 1 : r / (1 + 0.1 * Math.log10(r));

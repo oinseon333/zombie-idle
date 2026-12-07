@@ -250,7 +250,7 @@ class Battle extends Phaser.Scene {
     z.anims_ = this.animSet(z);
     z.play(z.anims_.walk, true);
     z.type_ = type;
-    const cu = BAL.catchUp(heroStats(), ch, stg, partyDps());   // whole party: allies and grade-ups count   // zombies keep up when the hero outgrows the chapter
+    const cu = BAL.catchUp(heroStats(), ch, stg);   // hero only: allies add on top, so a new ally is felt   // zombies keep up when the hero outgrows the chapter
     z.hpMax = z.hp = BAL.zombieHp(ch, stg) * mul.hp * cu.hp;
     z.atk = BAL.zombieAtk(ch, stg) * mul.atk * cu.atk;
     z.gold = BAL.zombieGold(ch, stg) * mul.gold;

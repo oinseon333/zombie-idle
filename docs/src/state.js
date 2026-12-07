@@ -120,7 +120,7 @@ function compStats(id) {
   const r1 = v => Math.round(v * 10) / 10;
   return { share: Math.round(share * 1000) / 10, atk, aspd,
     hp: h.hp * c.hpPct / 100,   // HP follows the hero: 80% (sniper) ~ 300% (tank)
-    heal: c.healer ? r1(1 + 14 * Math.min(1, n / M)) : 0,           // healer: 1% -> 15% at Lv.30
+    heal: c.healer ? r1(10 + 5 * Math.min(1, n / M)) : 0,           // healer: 10% at Lv.1 -> 15% at Lv.30
     aoe: c.healer && on ? r1(0.5 + 5.5 * p) : 0,                     // party-wide heal 0.5% -> 6%
     reflect: c.tank && on ? r1(0.5 + 14.5 * p) : 0,                  // tank: reflects 0.5% -> 15% of damage taken
     burst: c.pellets && on ? r1(0.5 + 5.5 * p) : 0,                  // shotgun: chance to fire 2 quick extra shots
