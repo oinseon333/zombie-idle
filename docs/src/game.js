@@ -499,7 +499,7 @@ class Battle extends Phaser.Scene {
       this.extUsed = true; this.bossTimeLeft = 0.01;
       UI.openModal(`<div class="m-title">${L('보스 시간 종료!', 'Time is up!')}</div>
         <div class="m-sub">${L(`보석 ${X.cost}개로 ${X.sec}초 더 싸울까요?`, `Spend ${X.cost} gems for ${X.sec} more seconds?`)}</div>
-        <div class="m-btns"><button class="mbtn" id="extYes" style="background-image:url(${ASSETS.ui.btnYellow})">${img(ASSETS.ui.gem)} ${X.cost} · +${X.sec}${L('초', 's')}</button>
+        <div class="m-btns"><button class="mbtn" id="extYes" style="background-image:url(${ASSETS.ui.btnYellow})">+${X.sec}${L('초', 's')}</button>
         <button class="mbtn" id="extNo" style="background-image:url(${ASSETS.ui.btnGray})">${L('포기', 'Give up')}</button></div>`, false);
       document.getElementById('extYes').onclick = () => { S.gem -= X.cost; this.bossTimeLeft = X.sec; UI.closeModal(); saveGame(); };
       document.getElementById('extNo').onclick = () => { UI.closeModal(); this.bossFailed(); };
