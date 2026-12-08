@@ -147,9 +147,9 @@ window.UI = {
         `${img(P[c.skin], 'portrait')}<div class="info"><b>${c.name}</b> <span class="lv">${c.job} Lv.${own.lv}/${M}</span> ${this.gradeTag(own.grade)}
          <div class="val">${c.healer ? L(`힐러 · 10초마다 ${cs.heal}% 회복`, `Healer · heals ${cs.heal}% every 10s`)
            : `${c.melee ? L('근접', 'Melee') : L('원거리', 'Ranged')} · ${L('공격력', 'Attack')} ${fmtNum(cs.atk)} (${L('주인공의', 'hero')} ${cs.share}%) · ${cs.aspd.toFixed(2)}${L('발/초', '/s')}`} · ${L('체력', 'HP')} ${fmtNum(cs.hp)}</div>
-         <div class="val small">${sp ? '★ ' + sp : L('희귀 등급부터 특수 능력', 'Special from Rare grade')}${!gMax && !lvFull ? L(' · Lv.30에 등급업', ' · grade up at Lv.30') : ''}</div></div>`,
+         <div class="val small">${sp ? '★ ' + sp : L('희귀 등급부터 특수 능력', 'Special from Rare grade')}</div></div>`,
         (lvFull ? this.btn('compLv', c.id, null, L('최대', 'Max'), false) : this.btn('compLv', c.id, ASSETS.ui.gold, fmtNum(lc), S.gold >= lc)) +
-        this.btn('compGrade', c.id, ASSETS.ui.gem, gMax ? L('최고', 'Top') : `${gc}`, !gMax && lvFull && S.gem >= gc));
+        this.btn('compGrade', c.id, lvFull && !gMax ? ASSETS.ui.gem : null, gMax ? L('최고', 'Top') : lvFull ? fmtNum(gc) : L(`Lv.30에 등급업 (${fmtNum(gc)})`, `Grade up at Lv.30 (${fmtNum(gc)})`), !gMax && lvFull && S.gem >= gc));
     }
     return out;
   },
@@ -451,7 +451,6 @@ window.UI = {
       <div class="m-rewards">
         <div>${img(U.gold)}<b>${fmtNum(r.gold)}</b></div>
         <div>${img(U.gem)}<b>${fmtNum(r.gem)}</b></div>
-        ${r.shards ? `<div>${img(U.chest)}<b>${L('동료 조각', 'Ally shards')} ${r.shards}</b></div>` : ''}
       </div>
       <div class="m-btns">
         <button class="mbtn" id="idleClaim" style="background-image:url(${U.btnGreen})" ${empty ? 'disabled' : ''}>${L('받기', 'Claim')}</button>
@@ -468,7 +467,6 @@ window.UI = {
   claimIdle(mul) {
     const r = idleReward();
     S.gold += r.gold * mul; S.gem += r.gem * mul;
-    giveShards(r.shards * mul);
     S.idleStart = Date.now();
     saveGame();
     this.closeModal();

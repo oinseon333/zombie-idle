@@ -152,7 +152,6 @@ function idleReward() {
     sec, full: sec >= I.maxHours * 3600,
     gold: Math.floor(I.killsPerHour * BAL.zombieGold(S.bestChapter, 5) * hours * goldMul),
     gem: Math.floor(I.gemsPerHour * hours * scale),
-    shards: Object.keys(S.comp).length ? Math.floor(I.shardsPerHour * hours * Math.sqrt(scale)) : 0,
   };
 }
 
