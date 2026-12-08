@@ -207,3 +207,8 @@ function useTicket(key) {
   S.lv[key] = Math.min(goldMaxLv(key), S.lv[key] + TICKET_LEVELS);
   return true;
 }
+
+// ---------- gem shop ----------
+function chestGold() { return Math.ceil(BAL.idle.killsPerHour * BAL.gemShop.chest.hours * BAL.zombieGold(S.chapter, S.stage) * heroStats().goldMul); }
+function boostLeft() { return Math.max(0, (S.boostUntil || 0) - Date.now()); }   // ms of 2x speed left
+function speedMul() { return (S.speed || 1) * (boostLeft() > 0 ? BAL.gemShop.boost.mul : 1); }

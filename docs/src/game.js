@@ -30,7 +30,7 @@ class Battle extends Phaser.Scene {
     // Location map on top, street strip in front of it where the fight happens.
     ArtCache.tex(this, 'bar', () => Art.bar());
     this.charK = 0.31;   // party size on the main screen (the party fits in about 1/5 of the width)
-    this.gspeed = S.speed || 1;
+    this.gspeed = speedMul();
     // 2.5D paper scenery: each layer slides at its own speed (far ones slower).
     this.BG_LAYERS = [['sky', 0], ['far', 0.25], ['mid', 0.55], ['ground', 1]];
     this.bgL = this.BG_LAYERS.map((l, i) => this.add.tileSprite(0, 0, W, H, '__DEFAULT').setOrigin(0, 0).setDepth(-24 + i));
@@ -218,6 +218,7 @@ class Battle extends Phaser.Scene {
   isBoss() { return S.stage === BAL.stagesPerChapter && !S.farming; }
 
   startStage() {
+    this.extUsed = false;
     this.zombies.forEach(z => this.killZombie(z, false));
     this.zombies = [];
     this.spawned = 0;
@@ -289,10 +290,10 @@ class Battle extends Phaser.Scene {
   }
 
   update(time, deltaMs) {
-    if (this.wxG) this.updateWeather(Math.min(deltaMs / 1000, 0.1) * (S.speed || 1), Math.min(deltaMs / 1000, 0.1));
+    if (this.wxG) this.updateWeather(Math.min(deltaMs / 1000, 0.1) * speedMul(), Math.min(deltaMs / 1000, 0.1));
     if (UI.paused()) return;    // popups pause the fight
     if (window.HITSTOP > 0) { window.HITSTOP -= deltaMs; return; }   // hit-stop after big crits
-    this.gspeed = S.speed || 1;
+    this.gspeed = speedMul();
     const dt = Math.min(deltaMs / 1000, 0.1) * this.gspeed;
     const h = this.hero;
     const st = heroStats();
@@ -492,6 +493,18 @@ class Battle extends Phaser.Scene {
   }
 
   bossFailed() {
+    // Once per boss fight: pay gems for 10 more seconds.
+    const X = BAL.gemShop.bossExtend;
+    if (!this.extUsed && S.gem >= X.cost) {
+      this.extUsed = true; this.bossTimeLeft = 0.01;
+      UI.openModal(`<div class="m-title">${L('보스 시간 종료!', 'Time is up!')}</div>
+        <div class="m-sub">${L(`보석 ${X.cost}개로 ${X.sec}초 더 싸울까요?`, `Spend ${X.cost} gems for ${X.sec} more seconds?`)}</div>
+        <div class="m-btns"><button class="mbtn" id="extYes" style="background-image:url(${ASSETS.ui.btnYellow})">${img(ASSETS.ui.gem)} ${X.cost} · +${X.sec}${L('초', 's')}</button>
+        <button class="mbtn" id="extNo" style="background-image:url(${ASSETS.ui.btnGray})">${L('포기', 'Give up')}</button></div>`, false);
+      document.getElementById('extYes').onclick = () => { S.gem -= X.cost; this.bossTimeLeft = X.sec; UI.closeModal(); saveGame(); };
+      document.getElementById('extNo').onclick = () => { UI.closeModal(); this.bossFailed(); };
+      return;
+    }
     this.floatText(W / 2, 200, L('보스 도전 실패', 'Boss fight failed'), '#ff6666', true);
     S.farming = true;
     S.stage = BAL.stagesPerChapter - 1;

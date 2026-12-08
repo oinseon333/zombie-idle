@@ -20,7 +20,8 @@ window.UI = {
     $('bossBtn').onclick = () => window.battle && battle.retryBoss();
     $('idleBtn').onclick = () => this.openIdle(false);
     // Game speed: x1 -> x1.5 -> x2 (x2 opens at chapter 30).
-    const spd = () => { $('spdBtn').textContent = 'x' + (S.speed || 1); };
+    const spd = () => { const b = boostLeft(); $('spdBtn').textContent = 'x' + speedMul() + (b ? ' ⚡' + Math.ceil(b / 60000) + L('분', 'm') : ''); };
+    this.spd = spd;
     $('spdBtn').onclick = () => {
       const cur = S.speed || 1;
       if (cur === 1) S.speed = 1.5;
@@ -112,7 +113,14 @@ window.UI = {
   },
 
   gemTab() {
-    return this.head(L('보석 강화', 'Gem Upgrades'), L('보석은 보스·방치 보상·도전 상점에서 얻어요', 'Gems come from bosses, idle rewards and challenge shops')) + Object.keys(BAL.gemUpgrades).map(key => {
+    const G = BAL.gemShop, bl = boostLeft();
+    const shop = this.head(L('보석 상점', 'Gem Shop')) +
+      this.row(`<div class="info"><b>${L('골드 상자', 'Gold chest')}</b><div class="val">${L(`지금 스테이지에서 ${G.chest.hours}시간 동안 버는 골드를 바로 받아요`, `${G.chest.hours} hours of gold here`)}</div><div class="val">${L('받는 골드', 'Gold')} <b>${fmtNum(chestGold())}</b></div></div>`,
+        this.btn('gchest', 'chest', ASSETS.ui.gem, fmtNum(G.chest.cost), S.gem >= G.chest.cost)) +
+      this.row(`<div class="info"><b>${L('2배속 부스터', '2x speed boost')}</b><div class="val">${L(`${G.boost.minutes}분 동안 전투 속도 x${G.boost.mul} (배속 버튼과 곱해져요)`, `x${G.boost.mul} battle speed for ${G.boost.minutes} min (stacks with the speed button)`)}${bl ? L(` · 남은 시간 ${Math.ceil(bl / 60000)}분`, ` · ${Math.ceil(bl / 60000)} min left`) : ''}</div></div>`,
+        this.btn('gboost', 'boost', ASSETS.ui.gem, fmtNum(G.boost.cost), S.gem >= G.boost.cost)) +
+      this.row(`<div class="info"><b>${L('보스 시간 연장', 'Boss time extension')}</b><div class="val">${L(`보스전 시간이 끝나면 보석 ${G.bossExtend.cost}개로 ${G.bossExtend.sec}초 더 (보스마다 1번)`, `When a boss fight times out: ${G.bossExtend.cost} gems for ${G.bossExtend.sec} more seconds (once per fight)`)}</div></div>`, '');
+    return shop + this.head(L('보석 강화', 'Gem Upgrades'), L('보석은 보스·방치 보상·도전 상점에서 얻어요', 'Gems come from bosses, idle rewards and challenge shops')) + Object.keys(BAL.gemUpgrades).map(key => {
       const u = BAL.gemUpgrades[key], lv = S.gUp[key], maxed = u.max && gemValue(key, lv) >= u.max, c = gemCost(key, lv);
       const val = `${u.desc} ${u.fmt(gemValue(key, lv))}` + (maxed ? L(' (최대)', ' (max)') : ' → ' + u.fmt(gemValue(key, lv + 1)));
       return this.row(`<div class="info"><b>${u.name}</b> <span class="lv">Lv.${lv}</span><div class="val">${val}</div></div>`,
@@ -221,6 +229,14 @@ window.UI = {
       } else if (!useTicket(key)) return;
       if (key === 'hp' && window.battle) { const h = battle.hero, d = heroStats().hp - h.hpMax; h.hpMax += d; h.hp += d; }
       if (checkMilestones()) this.set2Popup();
+    } else if (act === 'gchest') {
+      const c = BAL.gemShop.chest.cost; if (S.gem < c) return;
+      const g = chestGold(); S.gem -= c; S.gold += g;
+      this.toast(L(`골드 +${fmtNum(g)}`, `Gold +${fmtNum(g)}`));
+    } else if (act === 'gboost') {
+      const B = BAL.gemShop.boost; if (S.gem < B.cost) return;
+      S.gem -= B.cost; S.boostUntil = Math.max(Date.now(), S.boostUntil || 0) + B.minutes * 60000;
+      this.spd && this.spd(); this.toast(L(`2배속 부스터 ${B.minutes}분!`, `2x speed for ${B.minutes} min!`));
     } else if (act === 'gem') {
       const c = gemCost(key, S.gUp[key]); if (S.gem < c) return;
       S.gem -= c; S.gUp[key]++;
@@ -412,6 +428,7 @@ window.UI = {
   paused() { return $('modal').style.display === 'flex' || Platform.adPlaying; },
 
   tick(b) {
+    if (this.spd && S.boostUntil) this.spd();
     $('gold').textContent = fmtNum(S.gold);
     $('lvText').textContent = `Lv.${S.hlv}`;
     $('xpFill').style.width = Math.min(100, S.xp / BAL.xpNeed(S.hlv) * 100) + '%';

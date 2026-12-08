@@ -38,6 +38,8 @@ window.BAL = {
   // Set 2 adds goldMax more gold levels per stat with a sharp cost jump.
   set2: { costJump: 1000, grow: 1.25 },
 
+  // Gem shop: gold chest (2 hours of gold at the current stage), +10 s when a boss fight runs out, 2x speed for 30 min.
+  gemShop: { chest: { cost: 30, hours: 2 }, bossExtend: { cost: 10, sec: 10 }, boost: { cost: 30, minutes: 30, mul: 2 } },
   // Gem-only boosts.
   gemUpgrades: {
     atk:  { name: '공격력 증폭', desc: '모든 공격력', per: 10, cost: 15, step: 5, fmt: v => '+' + v + '%' },
