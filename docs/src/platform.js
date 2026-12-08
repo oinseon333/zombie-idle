@@ -13,6 +13,7 @@ window.Platform = {
       this.cg = env === 'crazygames' || env === 'local';
       if (!this.cg) return;
       this.sdk = window.CrazyGames.SDK;
+      try { this.sdk.game.loadingStart(); } catch (e) {}   // the first gameplayStart() ends loading
       this.adBlock = await this.sdk.ad.hasAdblock().catch(() => false);
       // Respect the site's mute setting.
       const mute = s => Sound.setMuted(!!(s && s.muteAudio));
@@ -26,7 +27,11 @@ window.Platform = {
   set(key, v) { if (this.cg) this.sdk.data.setItem(key, v); else localStorage.setItem(key, v); },
   remove(key) { if (this.cg) this.sdk.data.removeItem(key); else localStorage.removeItem(key); },
 
-  gameplayStart() { if (this.cg) try { this.sdk.game.gameplayStart(); } catch (e) {} },
+  gameplayStart() {
+    if (!this.cg) return;
+    if (!this.loaded) { this.loaded = true; try { this.sdk.game.loadingStop(); } catch (e) {} }
+    try { this.sdk.game.gameplayStart(); } catch (e) {}
+  },
   gameplayStop() { if (this.cg) try { this.sdk.game.gameplayStop(); } catch (e) {} },
 
   // Rewarded ads exist only on CrazyGames, and not when an ad blocker is on.
