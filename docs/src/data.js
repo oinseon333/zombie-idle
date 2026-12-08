@@ -60,7 +60,7 @@ window.BAL = {
     { name: '신화', color: '#ef4444', mul: 3 },
   ],
   heroGradeCost: [60, 200, 600, 1800],
-  compGradeCost: [400, 1200, 3600, 10000],   // gems; needs Lv.30 of the current grade, then the level starts over
+  compGradeCost: [150, 450, 1300, 4000],   // gems; needs Lv.30 of the current grade, then the level starts over
   compMaxLv: 30,
   bossShards: [0, 2],
   // n = levels over all grades; one level costs as much gold as ~40 zombies of the chapter n chapters after joining,

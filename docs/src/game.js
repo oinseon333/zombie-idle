@@ -465,11 +465,8 @@ class Battle extends Phaser.Scene {
     if (boss) {
       const gems = BAL.bossGems(S.chapter);
       S.gem += gems;
-      const [a, b] = BAL.bossShards;
-      const n = Phaser.Math.Between(a, b); giveShards(n);
       this.floatText(W / 2, 170, L(`챕터 ${S.chapter} 클리어!`, `Chapter ${S.chapter} clear!`), '#ffe14a', true);
       this.floatText(W / 2, 215, L(`보석 +${gems}`, `Gems +${gems}`), '#ff8af5', false);
-//       if (n && Object.keys(S.comp).length) this.floatText(W / 2, 245, L('동료 조각 획득', 'Ally shards found'), '#7cf7ff', false);
       S.chapter++; S.stage = 1;
       Platform.showAd('midgame');   // natural break between chapters (CrazyGames only; it limits how often)
       S.bestChapter = Math.max(S.bestChapter, S.chapter);
